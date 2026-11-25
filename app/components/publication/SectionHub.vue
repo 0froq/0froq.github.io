@@ -18,7 +18,7 @@ const room = computed((): PublicationRoom => {
   const slug = definition.value!.slug
   switch (slug) {
     case 'essays':
-    case 'journal':
+    case 'manuscript':
     case 'cabinet':
       return slug
     default: {
@@ -84,9 +84,9 @@ onBeforeUnmount(releaseIssueSheetChrome)
       key="essays"
       :items="visibleEntries"
     />
-    <PublicationJournalIndex
-      v-else-if="room === 'journal'"
-      key="journal"
+    <PublicationManuscriptIndex
+      v-else-if="room === 'manuscript'"
+      key="manuscript"
       :items="visibleEntries"
     />
     <PublicationCabinetIndex

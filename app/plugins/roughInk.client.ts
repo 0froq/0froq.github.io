@@ -8,7 +8,7 @@ export default defineNuxtPlugin(nuxtApp => {
   const watched = new WeakSet<Element>()
 
   function owned(el: HTMLElement): boolean {
-    return !el.classList.contains('journal-wheel__ring')
+    return !el.classList.contains('manuscript-wheel__ring')
   }
 
   function scan(): void {

@@ -29,9 +29,6 @@ const metaBits = computed(() => {
   return bits
 })
 
-const backMark = computed(() => (props.entry.kind === 'rook' ? 'Rook' : 'froQ'))
-const rookClip = computed(() => `rook-hatch-${props.entry.path.replace(/[^A-Za-z0-9_-]/g, '')}`)
-
 const evergreen = computed(() => isIssueEvergreen(props.entry))
 
 const summary = computed(() => props.entry.description?.trim() || props.entry.slip?.trim() || '')
@@ -64,7 +61,6 @@ function onCardClick(event: MouseEvent) {
     un-perspective="[72rem]"
     :class="dialog ? 'w-full max-w-96' : 'w-64 max-w-full'"
     :data-dialog="dialog ? '' : undefined"
-    :data-rook="entry.kind === 'rook' ? '' : undefined"
     un-overflow="visible data-[dialog]:auto"
     :role="dialog ? 'dialog' : 'region'"
     :aria-modal="dialog ? 'true' : undefined"
@@ -141,31 +137,6 @@ function onCardClick(event: MouseEvent) {
           un-px-5
           un-py-4
         >
-          <svg
-            v-if="entry.kind === 'rook'"
-            class="issue-peek-rook"
-            viewBox="0 0 20 20"
-            aria-hidden="true"
-          >
-            <defs>
-              <clipPath :id="rookClip">
-                <polygon points="0,0 20,0 0,20" />
-              </clipPath>
-            </defs>
-            <g
-              class="issue-peek-rook-hatch"
-              :clip-path="`url(#${rookClip})`"
-            >
-              <line
-                v-for="n in 12"
-                :key="n"
-                x1="-2"
-                :y1="(n - 2) * 2.4 - 4"
-                x2="22"
-                :y2="(n - 2) * 2.4 + 4"
-              />
-            </g>
-          </svg>
           <span
             class="issue-peek-halo"
             aria-hidden="true"
@@ -332,7 +303,7 @@ function onCardClick(event: MouseEvent) {
             un-tracking-tight
             un-pointer-events-none
             un-select-none
-            >{{ backMark }}</span
+            >froQ</span
           >
           <span
             class="issue-peek-mark-stroke text-[5.5rem]"
@@ -356,7 +327,7 @@ function onCardClick(event: MouseEvent) {
             un-transition-opacity
             un-duration-200
             un-ease-paper
-            >{{ backMark }}</span
+            >froQ</span
           >
           <span
             class="issue-peek-halo"
@@ -433,24 +404,6 @@ function onCardClick(event: MouseEvent) {
 .issue-peek-face {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-}
-
-.issue-peek-rook {
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  left: 0;
-  width: 1.6rem;
-  height: 1.6rem;
-  color: var(--ink);
-  pointer-events: none;
-}
-
-.issue-peek-rook-hatch {
-  stroke: currentColor;
-  stroke-width: 0.45;
-  opacity: 0.7;
-  fill: none;
 }
 
 /* Parent `pointer-events: none` does not disable button/link descendants. */

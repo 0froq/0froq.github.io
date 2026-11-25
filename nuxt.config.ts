@@ -19,7 +19,7 @@ const docsRoot = fileURLToPath(new URL('./docs', import.meta.url))
 
 const docsPublic = fileURLToPath(new URL('./docs/public', import.meta.url))
 const docsEssays = fileURLToPath(new URL('./docs/essays', import.meta.url))
-const docsJournal = fileURLToPath(new URL('./docs/journal', import.meta.url))
+const docsManuscript = fileURLToPath(new URL('./docs/manuscript', import.meta.url))
 const docsCabinet = fileURLToPath(new URL('./docs/cabinet', import.meta.url))
 
 const IMAGE_RE = /\.(?:png|jpe?g|gif|webp|svg|ico|avif)$/i
@@ -66,11 +66,6 @@ export default defineNuxtConfig({
   ],
 
   compatibilityDate: '2026-08-21',
-
-  routeRules: {
-    // Log entries merged into the daily manuscript at journal-YYYYMMDD.
-    '/journal/log-:date(\\d{8})': { redirect: { to: '/journal/journal-:date', statusCode: 301 } },
-  },
 
   future: {
     compatibilityVersion: 4,
@@ -208,7 +203,7 @@ export default defineNuxtConfig({
         baseURL: '/',
       },
       ...contentImageAssets(docsEssays, '/_files/essays'),
-      ...contentImageAssets(docsJournal, '/_files/journal'),
+      ...contentImageAssets(docsManuscript, '/_files/manuscript'),
       ...contentImageAssets(docsCabinet, '/_files/cabinet'),
     ],
   },

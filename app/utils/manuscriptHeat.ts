@@ -1,0 +1,287 @@
+const DATE_KEY = /(\d{4})-(\d{2})-(\d{2})/
+
+export const WHEEL_GRID_COLS = 7
+
+export const HEAT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const
+
+export function manuscriptDayKey(created?: string): string | null {
+  const match = created?.match(DATE_KEY)
+  if (!match) return null
+  return `${match[1]}-${match[2]}-${match[3]}`
+}
+
+export function daysInMonth(year: number, month: number): number {
+  return new Date(year, month + 1, 0).getDate()
+}
+
+export function manuscriptEntriesByDay(items: LayerEntry[]): Map<string, LayerEntry[]> {
+  const map = new Map<string, LayerEntry[]>()
+  for (const item of items) {
+    const key = manuscriptDayKey(item.created)
+    if (!key) continue
+    const list = map.get(key)
+    if (list) list.push(item)
+    else map.set(key, [item])
+  }
+  return map
+}
+
+export function manuscriptByDay(items: LayerEntry[]): Map<string, LayerEntry> {
+  const map = new Map<string, LayerEntry>()
+  for (const [key, list] of manuscriptEntriesByDay(items)) {
+    const first = list[0]
+    if (first) map.set(key, first)
+  }
+  return map
+}
+
+/** One entry per day: the first written that day takes the fill. */
+function dayEntry(entries: LayerEntry[]): LayerEntry | null {
+  return entries[0] ?? null
+}
+
+function civilStamp(year: number, month: number, day: number): number {
+  return year * 10000 + (month + 1) * 100 + day
+}
+
+function todayStamp(now: Date): number {
+  return civilStamp(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+}
+
+export function utcDayKey(now = new Date()): string {
+  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')}`
+}
+
+function firstRecordMonth(
+  byDay: Map<string, LayerEntry[]>,
+): { year: number; month: number } | null {
+  let year = Infinity
+  let month = 11
+  for (const key of byDay.keys()) {
+    const y = Number(key.slice(0, 4))
+    const m = Number(key.slice(5, 7)) - 1
+    if (!Number.isFinite(y) || !Number.isFinite(m)) continue
+    if (y < year || (y === year && m < month)) {
+      year = y
+      month = m
+    }
+  }
+  if (!Number.isFinite(year)) return null
+  return { year, month }
+}
+
+export function manuscriptYearSpan(items: LayerEntry[], now = new Date()): number[] {
+  const byDay = manuscriptEntriesByDay(items)
+  const first = firstRecordMonth(byDay)
+  if (!first) return []
+  const years: number[] = []
+  for (let year = first.year; year <= now.getUTCFullYear(); year += 1) years.push(year)
+  return years
+}
+
+function lastMonthForYear(year: number, now: Date): number {
+  const nowYear = now.getUTCFullYear()
+  if (year < nowYear) return 11
+  if (year === nowYear) return now.getUTCMonth()
+  return -1
+}
+
+/** One manuscript per day: frontmatter kind `manuscript` (or legacy `log`) lands here. */
+export interface ManuscriptWheelCell {
+  key: string
+  day: number
+  col: number
+  weekIndex: number
+  monthId: string
+  rowId: string
+  entry: LayerEntry | null
+  today: boolean
+  future: boolean
+}
+
+export interface ManuscriptWheelMonth {
+  id: string
+  year: number
+  month: number
+  label: string
+  head: boolean
+  gridRows: number
+  cells: ManuscriptWheelCell[]
+}
+
+export interface ManuscriptWheelFold {
+  id: string
+  fold: true
+  hidden: number
+  fromLabel: string
+  toLabel: string
+}
+
+export type ManuscriptWheelRow = ManuscriptWheelMonth | ManuscriptWheelFold
+
+export function isManuscriptWheelFold(row: ManuscriptWheelRow): row is ManuscriptWheelFold {
+  return 'fold' in row && row.fold === true
+}
+
+const DAY_MS = 86400000
+
+/** Monday-first weekday, 0–6 (UTC). */
+function weekdayMon(year: number, month: number, day: number): number {
+  return (new Date(Date.UTC(year, month, day)).getUTCDay() + 6) % 7
+}
+
+/** UTC timestamp of the Monday of the week containing this day. */
+function mondayUtc(year: number, month: number, day: number): number {
+  return Date.UTC(year, month, day) - weekdayMon(year, month, day) * DAY_MS
+}
+
+function monthIdOf(time: number): string {
+  const d = new Date(time)
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+}
+
+export function manuscriptWheel(items: LayerEntry[], now = new Date()): ManuscriptWheelRow[] {
+  const byDay = manuscriptEntriesByDay(items)
+  const first = firstRecordMonth(byDay)
+  if (!first) return []
+  const years = manuscriptYearSpan(items, now)
+  if (!years.length) return []
+  const start = civilStamp(first.year, first.month, 1)
+  const today = todayStamp(now)
+  const horizon = civilStamp(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    daysInMonth(now.getUTCFullYear(), now.getUTCMonth()),
+  )
+  interface Meta {
+    id: string
+    year: number
+    month: number
+  }
+  const metas: Meta[] = []
+  for (const year of years) {
+    const begin = year === first.year ? first.month : 0
+    const endMonth = lastMonthForYear(year, now)
+    if (endMonth < 0 || begin > endMonth) continue
+    for (let month = begin; month <= endMonth; month++)
+      metas.push({ id: `${year}-${String(month + 1).padStart(2, '0')}`, year, month })
+  }
+  const recorded = new Set<string>()
+  for (const key of byDay.keys()) recorded.add(key.slice(0, 7))
+  const omit = new Set<string>()
+  let run: Meta[] = []
+  const flushRun = () => {
+    if (run.length >= 4) {
+      for (let i = 1; i < run.length - 1; i++) omit.add(run[i]!.id)
+    }
+    run = []
+  }
+  for (const m of metas) {
+    if (recorded.has(m.id)) flushRun()
+    else run.push(m)
+  }
+  flushRun()
+
+  const shown = metas.filter(m => !omit.has(m.id))
+  const metaIds = new Set(shown.map(m => m.id))
+
+  // A week belongs to the month its Thursday falls in (ISO-style).
+  // Boundary weeks whose owner month is not rendered fall back to the day's month.
+  const weekSets = new Map<string, Set<number>>()
+  for (const m of shown) {
+    const span = daysInMonth(m.year, m.month)
+    for (let day = 1; day <= span; day++) {
+      const stamp = civilStamp(m.year, m.month, day)
+      if (stamp < start || stamp > horizon) continue
+      const mon = mondayUtc(m.year, m.month, day)
+      const ownerId = monthIdOf(mon + 3 * DAY_MS)
+      const target = metaIds.has(ownerId) ? ownerId : m.id
+      let set = weekSets.get(target)
+      if (!set) {
+        set = new Set()
+        weekSets.set(target, set)
+      }
+      set.add(mon)
+    }
+  }
+
+  const monthRows = new Map<string, ManuscriptWheelMonth>()
+  for (const m of shown) {
+    const weeks = [...(weekSets.get(m.id) ?? [])].sort((a, b) => a - b)
+    const n = weeks.length
+    const cells: ManuscriptWheelCell[] = []
+    weeks.forEach((w, i) => {
+      for (let col = 0; col < WHEEL_GRID_COLS; col++) {
+        const time = w + col * DAY_MS
+        const d = new Date(time)
+        const year = d.getUTCFullYear()
+        const month = d.getUTCMonth()
+        const day = d.getUTCDate()
+        const stamp = civilStamp(year, month, day)
+        if (stamp < start || stamp > horizon) continue
+        const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+        const entry = dayEntry(byDay.get(key) ?? [])
+        cells.push({
+          key,
+          day,
+          col,
+          weekIndex: i,
+          monthId: monthIdOf(time),
+          rowId: m.id,
+          entry,
+          today: stamp === today,
+          future: stamp > today,
+        })
+      }
+    })
+    monthRows.set(m.id, {
+      id: m.id,
+      year: m.year,
+      month: m.month,
+      label: HEAT_MONTHS[m.month]!,
+      head: m.month === 11,
+      gridRows: n,
+      cells,
+    })
+  }
+
+  const chronological: ManuscriptWheelRow[] = []
+  let index = 0
+  while (index < metas.length) {
+    const meta = metas[index]!
+    if (!omit.has(meta.id)) {
+      const month = monthRows.get(meta.id)
+      if (month) chronological.push(month)
+      index += 1
+      continue
+    }
+    const hidden: Meta[] = []
+    while (index < metas.length && omit.has(metas[index]!.id)) {
+      hidden.push(metas[index]!)
+      index += 1
+    }
+    const from = hidden[0]!
+    const to = hidden.at(-1)!
+    chronological.push({
+      id: `fold-${from.id}-${to.id}`,
+      fold: true,
+      hidden: hidden.length,
+      fromLabel: `${HEAT_MONTHS[from.month]} ${from.year}`,
+      toLabel: `${HEAT_MONTHS[to.month]} ${to.year}`,
+    })
+  }
+  return chronological.reverse()
+}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const links = [
   { to: '/essays', label: 'Essays' },
-  { to: '/journal', label: 'Journal' },
+  { to: '/manuscript', label: 'Manuscript' },
   { to: '/cabinet', label: 'Cabinet' },
   { to: '/dashboard', label: 'Dashboard' },
 ] as const

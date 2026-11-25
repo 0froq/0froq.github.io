@@ -74,10 +74,10 @@ Day/week planning skills (`start-my-day`, `end-my-day`, `start-my-week`, `end-my
 
 ## 2. Public writing and archive boundaries
 
-- Public content lives only in `docs/essays/`, `docs/journal/`, and `docs/cabinet/`.
+- Public content lives only in `docs/essays/`, `docs/manuscript/`, and `docs/cabinet/`.
 - `docs/archive/` is historical material. Do not edit, publish, summarize into new public content, or use it as a template unless the user explicitly points to a file.
 - Do not create a public entry from Capture, Yard, Work, a briefing, a task log, or an agent run. Public writing requires an explicit user request or a finished draft the user has chosen to publish.
-- `Essays` holds independent arguments, technical writing, and finished pieces. `Journal` holds time-bound personal writing. `Cabinet` holds selected found or made materials. Living gatherings that will keep receiving fragments use `kind: evergreen` (existing `kind` field). Do not invent extra taxonomies.
+- `Essays` holds independent arguments, technical writing, and finished pieces. `Manuscript` holds time-bound personal writing. `Cabinet` holds selected found or made materials. Living gatherings that will keep receiving fragments use `kind: evergreen` (existing `kind` field). Do not invent extra taxonomies.
 - New public Markdown needs `title`, `created`, `status`, and `last_modified` frontmatter. Use `status: draft` until the user says it is public-ready; do not invent tags or metadata taxonomies.
 
 ## 3. Agent Behavior & Tool Use
@@ -126,12 +126,12 @@ Day/week planning skills (`start-my-day`, `end-my-day`, `start-my-week`, `end-my
 ### 4.2 Commit scope
 
 - **Problem**: Omitting scope makes commit history harder to navigate.
-- **Correct**: Include a scope when the change is contained to a specific module or directory. Common scopes: `dashboard`, `board`, `advisor`, `essays`, `journal`, `cabinet`, `docs`, `scripts`, `config`.
+- **Correct**: Include a scope when the change is contained to a specific module or directory. Common scopes: `dashboard`, `board`, `advisor`, `essays`, `manuscript`, `cabinet`, `docs`, `scripts`, `config`.
 - **Examples**:
 
   ```
   content(essays): publish lake warming draft
-  content(journal): add dated entry
+  content(manuscript): add dated entry
   data(board): mark exam review task as done
   config(scripts): remove unused BibTeX parser
   ```

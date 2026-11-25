@@ -2,7 +2,7 @@
 const props = withDefaults(
   defineProps<{
     entry: LayerEntry
-    variant?: 'peek' | 'article' | 'journal' | 'cabinet'
+    variant?: 'peek' | 'article' | 'manuscript' | 'cabinet'
   }>(),
   {
     variant: 'peek',
@@ -27,7 +27,7 @@ const evergreen = computed(() => isIssueEvergreen(props.entry))
 
 const metaBits = computed(() => {
   const bits: { key: string; text: string; accent?: boolean }[] = []
-  const hideDate = props.variant === 'journal' || props.variant === 'cabinet'
+  const hideDate = props.variant === 'manuscript' || props.variant === 'cabinet'
   if (props.entry.created && !hideDate)
     bits.push({ key: 'date', text: issueDate(props.entry.created) })
   const touched = issueTouchedDate(props.entry)
@@ -39,9 +39,9 @@ const metaBits = computed(() => {
 })
 
 const isArticle = computed(() => props.variant === 'article')
-const isJournal = computed(() => props.variant === 'journal')
+const isManuscript = computed(() => props.variant === 'manuscript')
 const isCabinet = computed(() => props.variant === 'cabinet')
-const isReading = computed(() => isArticle.value || isJournal.value || isCabinet.value)
+const isReading = computed(() => isArticle.value || isManuscript.value || isCabinet.value)
 
 const hasMeta = computed(() => !!(metaBits.value.length || slots['meta-after']))
 
@@ -60,7 +60,7 @@ const hasArticleRail = computed(() => hasMeta.value || hasTags.value)
   >
     <div un-min-w-0>
       <time
-        v-if="isJournal && entry.created"
+        v-if="isManuscript && entry.created"
         un-m-0
         un-mb-3
         un-block
@@ -71,16 +71,6 @@ const hasArticleRail = computed(() => hasMeta.value || hasTags.value)
         :datetime="entry.created"
         >{{ issueDate(entry.created) }}</time
       >
-      <p
-        v-if="entry.kind === 'rook'"
-        un-m-0
-        un-mb-2
-        un-font-mono
-        un-text-xs
-        class="text-wry"
-      >
-        Rook
-      </p>
       <h1
         class="issue-head__title"
         un-m-0
@@ -256,7 +246,7 @@ const hasArticleRail = computed(() => hasMeta.value || hasTags.value)
   font-size: clamp(1.85rem, 3.6vw, 2.75rem);
 }
 
-.issue-head__title[data-variant='journal'] {
+.issue-head__title[data-variant='manuscript'] {
   font-size: clamp(1.45rem, 2.8vw, 1.95rem);
 }
 

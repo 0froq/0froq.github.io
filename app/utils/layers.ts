@@ -1,4 +1,4 @@
-export type PublicationRoom = 'essays' | 'journal' | 'cabinet'
+export type PublicationRoom = 'essays' | 'manuscript' | 'cabinet'
 
 export interface SiteLayer {
   slug: PublicationRoom
@@ -15,8 +15,8 @@ export const publicationSections: SiteLayer[] = [
     ink: 'underline',
   },
   {
-    slug: 'journal',
-    label: 'Journal',
+    slug: 'manuscript',
+    label: 'Manuscript',
     note: 'Time-bound personal writing',
     ink: 'underline',
   },
@@ -33,7 +33,7 @@ export function findPublicationSection(slug: string) {
 }
 
 export function isPublicationRoom(slug: string): slug is PublicationRoom {
-  return slug === 'essays' || slug === 'journal' || slug === 'cabinet'
+  return slug === 'essays' || slug === 'manuscript' || slug === 'cabinet'
 }
 
 /** A public section index is exactly one path segment. */

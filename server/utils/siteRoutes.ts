@@ -1,9 +1,9 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-const SECTIONS = ['essays', 'journal', 'cabinet'] as const
+const SECTIONS = ['essays', 'manuscript', 'cabinet'] as const
 
-const STATIC_PATHS = ['/', '/cv', '/contact', '/stack', '/essays', '/journal', '/cabinet']
+const STATIC_PATHS = ['/', '/cv', '/contact', '/stack', '/essays', '/manuscript', '/cabinet']
 
 export function publicationPaths(docsRoot: string) {
   const paths: string[] = []

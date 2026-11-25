@@ -50,7 +50,7 @@ function shouldInclude(filepath) {
   const rel = path.relative(docsRoot, filepath)
   if (!rel) return false
   if (rel.startsWith('archive/')) return false
-  if (!/^(essays|journal|cabinet)\//.test(rel)) return false
+  if (!/^(essays|manuscript|cabinet)\//.test(rel)) return false
   return path.basename(rel) !== 'index.md'
 }
 

@@ -80,7 +80,7 @@ providePublicationPeek()
         <SiteTrackFade edge="top" />
         <SiteTrackFade edge="bottom" />
       </div>
-      <PublicationJournalFan v-if="fan" />
+      <PublicationManuscriptFan v-if="fan" />
       <PublicationHubPeekRail
         v-else
         :axis="axis"

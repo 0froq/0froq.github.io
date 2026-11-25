@@ -27,7 +27,7 @@ async function walkMarkdown(dir: string, acc: string[]): Promise<void> {
 export default defineEventHandler(async () => {
   const roots = [
     join(process.cwd(), 'docs/essays'),
-    join(process.cwd(), 'docs/journal'),
+    join(process.cwd(), 'docs/manuscript'),
     join(process.cwd(), 'docs/cabinet'),
   ]
   const files: string[] = []
