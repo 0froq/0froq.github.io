@@ -19,4 +19,6 @@ Core member of [void](https://github.com/voidzero-dev/void){.font-mono}, [:icon-
 
 Here is :icon-link{to="/cv" doodle="file-text" draw boil}[my CV] (Currently out of date because I made some big progress recently).
 
-Sponsor me on :icon-link{to="https://afdian.com/a/froq-sponsor-me?utm_source=copylink&utm_medium=link" doodle="heart" draw boil}[爱发电].
+Sponsor me with your :icon-link{doodle="heart" draw boil}[love].
+
+<!-- Sponsor me on :icon-link{to="https://afdian.com/a/froq-sponsor-me?utm_source=copylink&utm_medium=link" doodle="heart" draw boil}[爱发电]. -->
