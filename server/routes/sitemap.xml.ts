@@ -1,7 +1,10 @@
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
+import process from 'node:process'
 import { sitemapPaths } from '../utils/siteRoutes'
 
-const docsRoot = fileURLToPath(new URL('../../docs', import.meta.url))
+// Resolved from the process cwd: `import.meta.url` points into the build cache once
+// Nitro bundles this route, which made every section lookup miss.
+const docsRoot = resolve(process.cwd(), 'docs')
 const ORIGIN = 'https://froq.me'
 
 export default defineEventHandler(event => {
