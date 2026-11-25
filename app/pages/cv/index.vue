@@ -40,7 +40,7 @@ useEventListener(window, 'afterprint', () => {
     un-my-10
     un-w-full
     un-max-w-4xl
-    un-bg-sticky-note
+    un-bg
     un-border
     un-border-line
     un-shadow="[0_10px_28px_var(--shadow)]"
