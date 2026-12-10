@@ -10,9 +10,26 @@
   font-display: swap;
 }
 
+/* Latin cut of the same face, for the share card: the full file is 15MB and a card only sets
+   digits and a few marks. Served from `public/` so the og renderer can read the file, with the
+   content hash in the name for the immutable header. Regenerate from
+   `app/assets/fonts/LXGWBrightCodeTC-ExtraLight.ttf` with
+   `fonttools subset --flavor=woff2 --unicodes="U+0020-007E,U+00A0,U+00B7,U+2013-2014,U+2018-201D,U+2026,U+00D7,U+00E9"`
+   then rename to the new hash and update this url. */
+@font-face {
+  font-family: 'LXGW Bright Code Card';
+  src: url('/fonts/lxgw-bright-code-card.2a855cfa.woff2') format('woff2');
+  font-display: swap;
+}
+
 @font-face {
   font-family: 'YshiPen-ShutiTC';
-  src: url('../fonts/YshiPenShutiTC-Regular.ttf') format('truetype');
+  /* YshiPen Shuti TC, the site's Chinese serif, kept only as woff2 (the 21MB ttf is gone). It
+     lives in `public/` with the content hash in the name because `@nuxt/fonts` can only fetch
+     absolute urls, and the og card draws its Chinese in this face. Replacing the file means
+     regenerating the hash in the name and this url; `public/_headers` serves `/fonts/*` as
+     immutable. */
+  src: url('/fonts/yshipen-shuti.1b7c394f.woff2') format('woff2');
   font-display: swap;
 }
 
