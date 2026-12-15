@@ -13,6 +13,8 @@ if (override.value === undefined) {
     {
       title: () => paperFields(page.value).title || SITE_NAME,
       description: () => paperFields(page.value, SITE_DESCRIPTION).description,
+      // The home card draws the site's opening prose instead of a title.
+      home: () => true,
       evergreen: () => paperFields(page.value).evergreen,
       created: () => paperFields(page.value).created,
       updated: () => paperFields(page.value).updated,

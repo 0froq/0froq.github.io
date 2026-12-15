@@ -21,7 +21,7 @@
   "dependencies": {
     "@fontsource-variable/eb-garamond": "catalog:fonts",
     "@fontsource-variable/instrument-sans": "catalog:fonts",
-    "@froq/og-covers-layer": "github:0froq/og-layer#v0.2.1",
+    "@froq/og-covers-layer": "github:0froq/og-layer#v0.3.2",
     "@nuxt/content": "catalog:build",
     "@oreo-design/doodle-icons": "catalog:",
     "@vueuse/core": "catalog:runtime",

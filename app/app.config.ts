@@ -1,13 +1,11 @@
-export default defineAppConfig({
-  ogCovers: {
-    mark: 'froQ',
-    colors: {
-      title: '#1a1917',
-      paper: '#f4f2ec',
-      border: 'rgba(26, 25, 23, 0.12)',
-      mark: 'rgba(26, 25, 23, 0.11)',
-      meta: '#85837c',
-      evergreen: 'rgba(22, 163, 74, 0.8)',
-    },
-  },
-})
+import type { OgCovers } from '~/types/og-covers'
+
+/**
+ * Watermark and palette the paper card reads. Colors default to the site tokens inside
+ * `app/components/OgImage/Paper.takumi.vue`, so only what a site wants to differ belongs here.
+ */
+const ogCovers: OgCovers = {
+  mark: 'froQ',
+}
+
+export default defineAppConfig({ ogCovers })

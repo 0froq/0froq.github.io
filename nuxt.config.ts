@@ -60,9 +60,10 @@ function contentImageAssets(root: string, urlBase: string) {
 
 export default defineNuxtConfig({
   extends: [
-    // `install: false` — giget’s nested pnpm install hits ERR_PNPM_IGNORED_BUILDS under pnpm 12;
-    // `@froq/og-covers-layer` in package.json supplies the same layer.
-    ['github:0froq/og-layer#v0.2.1', { install: false }],
+    // The layer is a pinned dependency (`github:0froq/og-layer#…` in package.json). Extending the
+    // installed package keeps a single copy: the `github:` spec here made Nuxt fetch a second,
+    // identical layer into `node_modules/.c12`, and the two were free to drift apart.
+    '@froq/og-covers-layer',
   ],
 
   compatibilityDate: '2026-08-21',
