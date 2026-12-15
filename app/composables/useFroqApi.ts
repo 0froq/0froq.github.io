@@ -1,4 +1,6 @@
 import type { ScrapReactionState } from '~/utils/scraps'
+import type { LikeResult } from '~/utils/froqLike'
+import { likeResultFromError } from '~/utils/froqLike'
 
 const TRAILING_SLASH = /\/$/
 
@@ -26,13 +28,6 @@ export interface SiteCounters {
   pageLikes: PageLikeRow[]
   siteLikes: number
   viewing?: number
-}
-
-export interface LikeResult {
-  ok: boolean
-  likes: number
-  siteLikes: number
-  pagePath?: string
 }
 
 export function useFroqApi() {
@@ -118,11 +113,16 @@ export function useFroqApi() {
     })
   }
 
-  function like(anonId: string, pagePath?: string) {
-    return request<LikeResult>('/likes', {
-      method: 'POST',
-      body: { anonId, pagePath },
-    })
+  async function like(anonId: string, pagePath?: string): Promise<LikeResult | null> {
+    try {
+      return await $fetch<LikeResult>(`${base.value}/likes`, {
+        method: 'POST',
+        body: { anonId, pagePath },
+      })
+    } catch (error) {
+      // 429 (rate limited) still carries the counters and the wait; other errors do not.
+      return likeResultFromError(error)
+    }
   }
 
   return {

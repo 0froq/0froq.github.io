@@ -13,11 +13,14 @@ const props = withDefaults(
     boil?: boolean | 'true' | 'false' | ''
     drawDuration?: number
     drawDelay?: number
+    /** SVG fill for the paths. 'none' keeps the outline; a color fills the glyph. */
+    fill?: string
   }>(),
   {
     size: '1em',
     drawDuration: 0.32,
     drawDelay: 0,
+    fill: 'none',
   },
 )
 
@@ -46,7 +49,7 @@ function drawStyle(index: number) {
     :viewBox="icon.viewBox"
     :width="size"
     :height="size"
-    fill="none"
+    :fill="fill"
     stroke="currentColor"
     :stroke-width="DOODLE_STROKE"
     stroke-linecap="round"

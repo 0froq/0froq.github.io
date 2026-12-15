@@ -24,8 +24,10 @@ function normalize(path: string) {
 }
 
 const count = computed(() => {
-  if (local.value != null) return local.value
+  // The site total lives in shared state: the prose like atom writes it too, so the footer
+  // counter follows a like made anywhere on the page.
   if (!props.pagePath) return stats.siteLikes.value
+  if (local.value != null) return local.value
   const target = normalize(props.pagePath)
   const row = stats.pageLikes.value.find(item => normalize(item.pagePath) === target)
   return row?.likes ?? (stats.loaded.value ? 0 : null)
@@ -44,15 +46,29 @@ const label = computed(() => {
 const seed = computed(() => props.pagePath || 'site')
 const heart = computed(() => inkHeartPath(seed.value))
 
+/** Brief accent on a count change, so a like made elsewhere is visible here too. */
+const bumped = ref(false)
+let bumpTimer: ReturnType<typeof setTimeout> | null = null
+watch(count, (now, before) => {
+  if (before == null || now == null || now === before) return
+  bumped.value = true
+  if (bumpTimer) clearTimeout(bumpTimer)
+  bumpTimer = setTimeout(() => {
+    bumped.value = false
+  }, 700)
+})
+onBeforeUnmount(() => {
+  if (bumpTimer) clearTimeout(bumpTimer)
+})
+
 async function onLike() {
   if (busy.value || !configured.value || !anonId.value) return
   busy.value = true
   try {
     const result = await like(anonId.value, props.pagePath)
-    if (result && typeof result.likes === 'number') {
-      local.value = result.likes
-      if (typeof result.siteLikes === 'number') stats.siteLikes.value = result.siteLikes
-    }
+    if (!result) return
+    if (props.pagePath && typeof result.likes === 'number') local.value = result.likes
+    if (typeof result.siteLikes === 'number') stats.siteLikes.value = result.siteLikes
   } finally {
     busy.value = false
   }
@@ -63,7 +79,7 @@ async function onLike() {
   <button
     v-if="configured"
     type="button"
-    class="site-like"
+    class="site-like group"
     un-m-0
     un-inline-flex
     un-cursor-pointer
@@ -73,8 +89,9 @@ async function onLike() {
     un-bg-transparent
     un-p-0
     un-font-mono
-    un-text="xs muted hover:colored-ink"
+    un-text="xs muted hover:colored-ink data-[bump]:colored-ink"
     un-leading-none
+    :data-bump="bumped ? '' : undefined"
     :disabled="busy"
     :aria-label="people ? 'Like this page' : 'Like this site'"
     @click="onLike"
@@ -82,10 +99,15 @@ async function onLike() {
     <svg
       viewBox="0 0 18 18"
       aria-hidden="true"
+      class="group-hover:scale-110 group-data-[bump]:scale-110"
       un-block
-      un-h="[1.05em]"
-      un-w="[1.05em]"
+      un-h="[1.2em]"
+      un-w="[1.2em]"
       un-overflow-visible
+      un-text-colored-ink
+      un-transition-transform
+      un-duration-200
+      un-ease-out
     >
       <path
         :d="heart"

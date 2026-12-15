@@ -179,6 +179,13 @@ onUnmounted(() => {
   pointer-events: none;
 }
 
+/* Nothing inside an unrevealed atom animates yet. Atoms hold at `visibility: hidden`, so an
+   animation started at mount would finish unseen and the thing it drew would pop in already
+   done. Paused rather than removed: the reveal resumes it, and unwrapping never restarts it. */
+:deep(.stream-ch:not([data-on]) :where(*)) {
+  animation-play-state: paused;
+}
+
 /* Zero net advance: the caret must not reflow the reserved lines. */
 :deep(.stream-caret) {
   display: inline-block;
