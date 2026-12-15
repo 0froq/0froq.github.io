@@ -14,5 +14,6 @@ dist/
 .cursor/tmp/
 .commandcode/
 .ghfs/
+.artideck/preview/
 
 docs/archive/corpus/_scripts/__pycache__/

@@ -12,6 +12,7 @@ const siteLintIgnores = [
   'public/**',
   '.agents/**',
   '.ghfs/**',
+  '.artideck/**',
 ]
 
 const siteFmtIgnores = [
