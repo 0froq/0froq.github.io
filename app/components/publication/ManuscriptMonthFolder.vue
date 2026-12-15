@@ -325,15 +325,18 @@ function onPointerUp(event: PointerEvent) {
   }
 }
 
-function onSheetPick(entry: LayerEntry, event: MouseEvent) {
+/** One capture listener on the stage instead of a handler prop per card: a re-created
+ * per-card handler is what forced every sheet to re-render on each crossing. */
+function onStagePick(event: MouseEvent) {
   if (lastDrag >= DRAG_GATE) return
   const target = event.target
-  if (target instanceof Element && target.closest('[data-issue-peek-cta], [aria-label="Dismiss"]'))
-    return
-  if (entry.path === front.value) return
+  if (!(target instanceof Element)) return
+  if (target.closest('[data-issue-peek-cta], [aria-label="Dismiss"]')) return
+  const path = target.closest('[data-sheet-path]')?.getAttribute('data-sheet-path')
+  if (!path || path === front.value) return
   event.preventDefault()
   event.stopPropagation()
-  const index = sheets.value.findIndex(item => item.path === entry.path)
+  const index = sheets.value.findIndex(item => item.path === path)
   if (index >= 0) setCursor(index)
 }
 
@@ -363,32 +366,41 @@ function signed(h: number, slot: number) {
   return unit(h, slot) * 2 - 1
 }
 
-function sheetAlong(index: number) {
-  const peel = Math.min(1, Math.max(0, index - cursor.value))
-  const shift = vertical.value ? SHIFT_REM_V : SHIFT_REM
-  return (index - cursor.value) * STEP_REM + peel * shift
+/** Per card: the index and its fixed jitter. The array identity is stable until the sheets
+ * change, so a nudge (which only writes `--cursor`) never re-renders a card. */
+const cardStyles = computed(() =>
+  sheets.value.map((entry, index) => {
+    const h = hash32(entry.path)
+    const jitter = (slot: number, spread: number, scale: number) =>
+      (signed(h, slot) * spread * scale).toFixed(3)
+    return {
+      '--i': index,
+      '--jx': `${jitter(0, 0.034, CARD_REM)}rem`,
+      '--jy': `${jitter(1, 0.048, CARD_REM)}rem`,
+      '--jr': `${jitter(2, 1, 2.4)}deg`,
+      'zIndex': String(index),
+    }
+  }),
+)
+
+const stageEl = ref<HTMLElement | null>(null)
+
+/** One custom-property write per frame: the browser recomputes the transforms instead of Vue
+ * re-rendering every card on the scroll path. */
+function syncStage() {
+  stageEl.value?.style.setProperty('--cursor', String(cursor.value))
 }
 
-function fanPose(index: number, entry: LayerEntry) {
-  const h = hash32(entry.path)
-  const jx = signed(h, 0) * 0.034 * CARD_REM
-  const jy = signed(h, 1) * 0.048 * CARD_REM
-  const jr = signed(h, 2) * 2.4
-  const along = sheetAlong(index)
-  return {
-    tx: vertical.value ? jx : along + jx,
-    ty: vertical.value ? along + jy : jy,
-    tr: jr,
-  }
-}
+onMounted(() => {
+  const el = stageEl.value
+  if (!el) return
+  el.style.setProperty('--step', `${STEP_REM}rem`)
+  el.style.setProperty('--shift-h', `${SHIFT_REM}rem`)
+  el.style.setProperty('--shift-v', `${SHIFT_REM_V}rem`)
+  syncStage()
+})
 
-function sheetStyle(index: number, entry: LayerEntry) {
-  const pose = posed.value ? fanPose(index, entry) : { tx: 0, ty: 0, tr: 0 }
-  return {
-    transform: `translate(-50%, -50%) translate(${pose.tx}rem, ${pose.ty}rem) rotate(${pose.tr}deg)`,
-    zIndex: String(index),
-  }
-}
+watch(cursor, syncStage)
 </script>
 
 <template>
@@ -476,6 +488,7 @@ function sheetStyle(index: number, entry: LayerEntry) {
     </p>
 
     <div
+      ref="stageEl"
       class="month-folder__stage"
       un-relative
       un-w-full
@@ -483,6 +496,7 @@ function sheetStyle(index: number, entry: LayerEntry) {
       :aria-label="`${monthLabel} fan`"
       @keydown="onKey"
       @wheel.prevent="onWheel"
+      @click.capture="onStagePick"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
@@ -505,11 +519,11 @@ function sheetStyle(index: number, entry: LayerEntry) {
         :key="entry.path"
         class="month-folder__sheet"
         :data-front="front === entry.path ? '' : undefined"
-        :style="sheetStyle(index, entry)"
+        :data-sheet-path="entry.path"
+        :style="cardStyles[index]"
         :entry="entry"
         :flip="front === entry.path"
         :spot="front === entry.path"
-        @click.capture="onSheetPick(entry, $event)"
         @click.stop
       />
     </div>
@@ -521,6 +535,14 @@ function sheetStyle(index: number, entry: LayerEntry) {
   width: 100%;
   height: 100%;
   min-height: 0;
+}
+
+.month-folder {
+  /* Written by JS on the stage; the zeros only keep the first paint valid. */
+  --cursor: 0;
+  --step: 0rem;
+  --shift-h: 0rem;
+  --shift-v: 0rem;
 }
 
 .month-folder__stage {
@@ -543,6 +565,9 @@ function sheetStyle(index: number, entry: LayerEntry) {
 }
 
 .month-folder__sheet {
+  --shift: var(--shift-h);
+  --d: calc(var(--i, 0) - var(--cursor));
+  --along: calc(var(--d) * var(--step) + clamp(0, var(--d), 1) * var(--shift));
   position: absolute;
   left: 50%;
   top: 50%;
@@ -551,8 +576,24 @@ function sheetStyle(index: number, entry: LayerEntry) {
   margin: 0;
   font-size: 1rem;
   transform-origin: 50% 50%;
+  transform: translate(-50%, -50%);
   opacity: 0;
   transition: transform var(--land-ms, 920ms) var(--ease-out);
+}
+
+.month-folder[data-vertical] .month-folder__sheet {
+  --shift: var(--shift-v);
+}
+
+/* The fan reads --cursor, so scrolling writes one number and re-renders nothing. */
+.month-folder[data-posed]:not([data-vertical]) .month-folder__sheet {
+  --tx: calc(var(--along) + var(--jx, 0rem));
+  --ty: var(--jy, 0rem);
+}
+
+.month-folder[data-posed][data-vertical] .month-folder__sheet {
+  --tx: var(--jx, 0rem);
+  --ty: calc(var(--along) + var(--jy, 0rem));
 }
 
 .month-folder[data-inked] .month-folder__sheet[data-front] {
@@ -560,6 +601,7 @@ function sheetStyle(index: number, entry: LayerEntry) {
 }
 
 .month-folder[data-posed] .month-folder__sheet {
+  transform: translate(-50%, -50%) translate(var(--tx), var(--ty)) rotate(var(--jr, 0deg));
   opacity: 1;
 }
 
