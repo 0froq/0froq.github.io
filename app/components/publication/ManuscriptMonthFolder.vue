@@ -87,6 +87,9 @@ const SHIFT_REM = (CARD_REM * 286) / 319 - STEP_REM
 const SHIFT_REM_V = CARD_H_REM + 0.8 - STEP_REM
 const DRAG_GATE = 8
 const SCROLL_PX = 190
+/** Idle time before a stopped scrub settles. Short enough that the fan never lingers
+ * between two cards, long enough that a trackpad burst is not cut in half. */
+const SCRUB_IDLE_MS = 110
 
 const front = computed(() => {
   const list = sheets.value
@@ -229,15 +232,8 @@ function setCursor(next: number) {
 }
 
 function snapCursor() {
-  const max = cursorMax()
-  const c = Math.min(max, Math.max(0, cursor.value))
-  const base = Math.floor(c + 1e-9)
-  if (base >= max) {
-    cursor.value = max
-    return
-  }
-  const t = c - base
-  cursor.value = t < 0.5 ? base : base + 1
+  // Half a card is the threshold: less than that leans back to where the gesture started.
+  cursor.value = Math.min(cursorMax(), Math.max(0, Math.round(cursor.value)))
 }
 
 function endScrub(gen: number) {
@@ -263,7 +259,7 @@ function markScrub() {
   clearTimeout(settleStop)
   scrubStop = setTimeout(() => {
     endScrub(gen)
-  }, 160)
+  }, SCRUB_IDLE_MS)
 }
 
 function nudge(deltaPx: number) {
