@@ -9,7 +9,7 @@ const { activity, sleeping, loading } = useDoingActivity()
 
 const appName = computed(() => activity.value.process?.name || '')
 const iconUrl = computed(() => activity.value.process?.iconUrl || '')
-const mode = computed(() => (sleeping.value ? 'sleeping' : 'working') as const)
+const mode = computed<'sleeping' | 'working'>(() => (sleeping.value ? 'sleeping' : 'working'))
 
 const phrase = ref(pickDoingPhrase('', 'working', DOING_LOCALE))
 const phraseParts = computed(() => splitDoingPhrase(phrase.value.text))

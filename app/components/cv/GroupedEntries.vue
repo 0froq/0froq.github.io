@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import Doodle from '~/components/content/Doodle.vue'
-
 const props = defineProps<{
   items: readonly CvEntry[]
 }>()

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core'
-import Doodle from '~/components/content/Doodle.vue'
 
 const route = useRoute()
 const lang = computed(() => cvLangOf(route.query.lang))

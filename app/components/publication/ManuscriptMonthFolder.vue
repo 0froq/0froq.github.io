@@ -134,7 +134,7 @@ watch(
           return
         }
         inked.value = true
-        dealTimer = window.setTimeout(() => {
+        dealTimer = setTimeout(() => {
           if (token !== dealToken) return
           emit('inked')
           armed.value = true
@@ -320,7 +320,8 @@ function onPointerUp(event: PointerEvent) {
   pointer = null
   if (lastDrag >= DRAG_GATE) {
     clearTimeout(scrubStop)
-    void endScrub()
+    // The current generation, so the settle runs now instead of being dropped as stale.
+    endScrub(scrubGen)
   }
 }
 

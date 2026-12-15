@@ -23,7 +23,7 @@ if (!page.value) {
 }
 
 const entry = computed(() => (page.value ? toLayerEntry(page.value) : null))
-const articleTitle = computed(() => entry.value?.title ?? page.value.title)
+const articleTitle = computed(() => entry.value?.title ?? page.value?.title ?? '')
 const articleDescription = computed(() => entry.value?.description?.trim() || undefined)
 
 useHead({ title: articleTitle })
