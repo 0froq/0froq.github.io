@@ -1,4 +1,4 @@
-import { countWords } from '~/utils/countWords'
+import { countWords } from './countWords'
 
 export interface LayerEntry {
   path: string
@@ -54,10 +54,16 @@ export function isIssueTagLine(text: string): boolean {
   return parseTagLine(text) != null
 }
 
+/** Text that can stand as prose: not a toc marker, not a heading, not a tag line. A fallback
+ * goes through the same gate, because the content layer derives `description` from the body's
+ * first paragraph and often lands on a tag line. */
+function isProse(text: string): boolean {
+  return Boolean(text) && text !== '[[toc]]' && !text.startsWith('#') && !parseTagLine(text)
+}
 /** First real paragraph, stopping at a thematic break. */
 export function issueExcerpt(body: unknown, fallback?: string): string {
   const fromMeta = fallback?.trim()
-  if (fromMeta) return fromMeta
+  if (fromMeta && isProse(fromMeta)) return fromMeta
   const nodes = bodyNodes(body)
   if (!nodes) return ''
   for (const node of nodes) {
@@ -66,7 +72,7 @@ export function issueExcerpt(body: unknown, fallback?: string): string {
     if (tag === 'hr') break
     if (tag !== 'p') continue
     const text = nodePlain(node)
-    if (!text || text === '[[toc]]' || parseTagLine(text) || text.startsWith('#')) continue
+    if (!isProse(text)) continue
     return text
   }
   return ''
@@ -83,13 +89,14 @@ export function issueGatheringNote(body: unknown, fallback?: string): string {
       if (tag === 'hr' || (typeof tag === 'string' && /^h[1-6]$/.test(tag))) break
       if (tag !== 'p') continue
       const text = nodePlain(node)
-      if (!text || text === '[[toc]]' || parseTagLine(text) || text.startsWith('#')) continue
+      if (!isProse(text)) continue
       paras.push(text)
     }
     const joined = paras.join(' ').trim()
     if (joined) return joined
   }
-  return fallback?.trim() || ''
+  const fromMeta = fallback?.trim() ?? ''
+  return isProse(fromMeta) ? fromMeta : ''
 }
 
 /** First readable fragment, including text after a break. Used as a cabinet slip. */
@@ -102,7 +109,7 @@ export function issueSlip(body: unknown, fallback?: string): string {
       const tag = node[0]
       if (tag !== 'p' && tag !== 'blockquote') continue
       const text = nodePlain(node)
-      if (!text || text === '[[toc]]' || parseTagLine(text) || text.startsWith('#')) continue
+      if (!isProse(text)) continue
       paras.push(text)
       if (paras.join(' ').length > 200) break
     }
@@ -112,7 +119,8 @@ export function issueSlip(body: unknown, fallback?: string): string {
       return `${joined.slice(0, 240).replace(/\s+\S*$/, '')}…`
     }
   }
-  return fallback?.trim() || ''
+  const fromMeta = fallback?.trim() ?? ''
+  return isProse(fromMeta) ? fromMeta : ''
 }
 
 export function issueTags(body: unknown): string[] {

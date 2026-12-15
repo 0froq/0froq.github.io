@@ -33,6 +33,14 @@ const evergreen = computed(() => isIssueEvergreen(props.entry))
 
 const summary = computed(() => props.entry.description?.trim() || props.entry.slip?.trim() || '')
 
+/** A card only turns over when there is something on its back to read. */
+const canFlip = computed(() => props.flip && Boolean(summary.value))
+
+const flipHint = computed(() => {
+  if (!canFlip.value) return undefined
+  return flipped.value ? '点击翻回正面' : '点击翻面看摘要'
+})
+
 watch(
   () => props.entry.path,
   () => {
@@ -40,16 +48,22 @@ watch(
   },
 )
 
-watch(
-  () => props.flip,
-  canFlip => {
-    if (!canFlip) flipped.value = false
-  },
-)
+watch(canFlip, can => {
+  if (!can) flipped.value = false
+})
 
 function onCardClick(event: MouseEvent) {
-  if (!props.flip) return
+  if (!canFlip.value) return
   if (event.target instanceof Element && event.target.closest('a, button')) return
+  flipped.value = !flipped.value
+}
+
+/** Enter and space flip the card when the card itself has focus, not its 原文 link. */
+function onCardKey(event: KeyboardEvent) {
+  if (event.target !== event.currentTarget) return
+  if (event.key !== 'Enter' && event.key !== ' ') return
+  if (!canFlip.value) return
+  event.preventDefault()
   flipped.value = !flipped.value
 }
 </script>
@@ -57,7 +71,7 @@ function onCardClick(event: MouseEvent) {
 <template>
   <div
     :id="dialog ? 'issue-peek-float' : undefined"
-    class="group/sheet"
+    class="group/sheet focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-[3px]"
     un-perspective="[72rem]"
     :class="dialog ? 'w-full max-w-96' : 'w-64 max-w-full'"
     :data-dialog="dialog ? '' : undefined"
@@ -66,15 +80,19 @@ function onCardClick(event: MouseEvent) {
     :aria-modal="dialog ? 'true' : undefined"
     :aria-labelledby="dialog ? 'issue-peek-float-title' : undefined"
     :aria-pressed="flipped"
+    :data-flippable="canFlip ? '' : undefined"
+    :title="flipHint"
+    :tabindex="canFlip ? 0 : undefined"
     aria-live="polite"
     un-relative
     un-isolate
     un-mx-auto
     un-min-w-0
     un-shadow-none
-    un-cursor-pointer
+    un-cursor="data-[flippable]:pointer"
     ref="card"
     @click="onCardClick"
+    @keydown="onCardKey"
   >
     <IssuePeekSpot
       v-if="spot"
@@ -150,6 +168,12 @@ function onCardClick(event: MouseEvent) {
             un-transition-opacity
             un-duration-200
             un-ease-paper
+          />
+
+          <span
+            v-if="canFlip"
+            class="issue-peek-flip"
+            aria-hidden="true"
           />
 
           <div
@@ -344,6 +368,12 @@ function onCardClick(event: MouseEvent) {
             un-ease-paper
           />
 
+          <span
+            v-if="canFlip"
+            class="issue-peek-flip"
+            aria-hidden="true"
+          />
+
           <p
             un-relative
             un-z-1
@@ -410,6 +440,32 @@ function onCardClick(event: MouseEvent) {
 .issue-peek-face:not([data-shown]),
 .issue-peek-face:not([data-shown]) :deep(*) {
   pointer-events: none;
+}
+
+/* Folded-corner cue: only a card with something on its back shows the crease, so whether it
+   can turn over is visible before hovering. It sits in the face's padding corner. */
+.issue-peek-flip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0.8rem;
+  height: 0.8rem;
+  color: var(--line);
+  pointer-events: none;
+  transition: color 200ms var(--ease-paper);
+}
+
+.issue-peek-flip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.group\/sheet:hover .issue-peek-flip,
+.group\/sheet:focus-visible .issue-peek-flip {
+  color: var(--ink);
 }
 
 .issue-peek-mark-stroke,
