@@ -125,10 +125,6 @@ routes.push({
           <SvgFroqLogo
             animated
             width="clamp(80px, 14vw, 140px)"
-            un-text="hover:colored-ink"
-            un-transition-colors
-            un-duration-200
-            un-ease-out
             un-cursor-pointer
           />
         </h1>
