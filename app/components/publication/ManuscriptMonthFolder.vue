@@ -602,7 +602,7 @@ watch(cursor, syncStage)
 }
 
 .month-folder__sheet :deep(.issue-peek-face) {
-  background: var(--paper);
+  background-color: var(--paper);
   backdrop-filter: none;
 }
 

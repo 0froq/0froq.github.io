@@ -149,8 +149,6 @@ function onCardKey(event: KeyboardEvent) {
           un-justify-between
           un-gap-4
           un-overflow-hidden
-          un-border
-          un-border-line
           un-translate-z-px
           un-px-5
           un-py-4
@@ -163,17 +161,12 @@ function onCardKey(event: KeyboardEvent) {
             un-z-0
             un-border
             un-border-ink
+            un-rounded-sm
             un-pointer-events-none
             un-opacity="0 group-hover/sheet:100 group-focus-within/sheet:100"
             un-transition-opacity
             un-duration-200
             un-ease-paper
-          />
-
-          <span
-            v-if="canFlip"
-            class="issue-peek-flip"
-            aria-hidden="true"
           />
 
           <div
@@ -268,26 +261,42 @@ function onCardKey(event: KeyboardEvent) {
                   <span>{{ bit }}</span>
                 </template>
               </p>
-              <NuxtLink
-                data-issue-peek-cta
-                class="issue-peek-read"
-                un-reach-hit
+              <div
                 un-ml-auto
+                un-flex
                 un-shrink-0
-                un-m-0
-                un-font-mono
-                un-text-xs
-                un-tracking-wide
-                aria-label="Open original"
-                :to="entry.path"
-                @click.stop="remember(route.fullPath)"
+                un-items-center
+                un-gap-3
               >
                 <span
-                  class="issue-peek-read__bar"
+                  v-if="canFlip"
+                  class="issue-peek-act"
                   aria-hidden="true"
-                />
-                原文
-              </NuxtLink>
+                  un-font-mono
+                  un-text-xs
+                  un-tracking-wide
+                  >摘要 ↻</span
+                >
+                <NuxtLink
+                  data-issue-peek-cta
+                  class="issue-peek-read"
+                  un-reach-hit
+                  un-shrink-0
+                  un-m-0
+                  un-font-mono
+                  un-text-xs
+                  un-tracking-wide
+                  aria-label="Open original"
+                  :to="entry.path"
+                  @click.stop="remember(route.fullPath)"
+                >
+                  <span
+                    class="issue-peek-read__bar"
+                    aria-hidden="true"
+                  />
+                  原文
+                </NuxtLink>
+              </div>
             </div>
           </div>
         </div>
@@ -304,8 +313,6 @@ function onCardKey(event: KeyboardEvent) {
           un-flex-col
           un-gap-4
           un-overflow-hidden
-          un-border
-          un-border-line
           un-rotate-y-180
           un-translate-z-px
           un-px-5
@@ -361,6 +368,7 @@ function onCardKey(event: KeyboardEvent) {
             un-z-0
             un-border
             un-border-ink
+            un-rounded-sm
             un-pointer-events-none
             un-opacity="0 group-hover/sheet:100 group-focus-within/sheet:100"
             un-transition-opacity
@@ -369,8 +377,7 @@ function onCardKey(event: KeyboardEvent) {
           />
 
           <span
-            v-if="canFlip"
-            class="issue-peek-flip"
+            class="issue-peek-rules"
             aria-hidden="true"
           />
 
@@ -382,11 +389,25 @@ function onCardKey(event: KeyboardEvent) {
             un-self-start
             un-overflow-auto
             un-font-serif
+            class="issue-peek-summary"
             un-text="sm ink"
-            un-leading-relaxed
           >
             {{ summary || 'No summary.' }}
           </p>
+
+          <span
+            v-if="canFlip"
+            class="issue-peek-act"
+            aria-hidden="true"
+            un-relative
+            un-z-1
+            un-mt-auto
+            un-self-end
+            un-font-mono
+            un-text-xs
+            un-tracking-wide
+            >正面 ↺</span
+          >
         </div>
       </div>
     </div>
@@ -442,29 +463,47 @@ function onCardKey(event: KeyboardEvent) {
   pointer-events: none;
 }
 
-/* Folded-corner cue: only a card with something on its back shows the crease, so whether it
-   can turn over is visible before hovering. It sits in the face's padding corner. */
-.issue-peek-flip {
+/* An index card: square-ish stock with a hairline edge and a second, darker edge underneath, so
+   a stack of sheets in the fan reads as thick paper rather than flat rectangles. */
+.issue-peek-face {
+  --pitch: 1.25rem;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 1.5px 0 color-mix(in srgb, var(--ink) 16%, var(--paper)),
+    0 4px 10px -8px color-mix(in srgb, var(--ink) 40%, transparent);
+}
+
+/* The back is the writing side: ruled lines, one per line box of the summary. */
+.issue-peek-rules {
   position: absolute;
-  top: 0;
+  left: 0;
   right: 0;
-  width: 0.8rem;
-  height: 0.8rem;
-  color: var(--line);
+  top: 1rem;
+  bottom: 1rem;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--pitch) - 1px),
+    color-mix(in srgb, var(--line) 60%, transparent) calc(var(--pitch) - 1px),
+    color-mix(in srgb, var(--line) 60%, transparent) var(--pitch)
+  );
   pointer-events: none;
-  transition: color 200ms var(--ease-paper);
 }
 
-.issue-peek-flip::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: currentColor;
-  clip-path: polygon(0 0, 100% 0, 100% 100%);
+.issue-peek-summary {
+  line-height: var(--pitch);
 }
 
-.group\/sheet:hover .issue-peek-flip,
-.group\/sheet:focus-visible .issue-peek-flip {
+/* The turn cue: the action is a word in the footer row, next to 原文, in the same mono. */
+.issue-peek-act {
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color 200ms var(--ease-out);
+}
+
+.group\/sheet:hover .issue-peek-act,
+.group\/sheet:focus-visible .issue-peek-act {
   color: var(--ink);
 }
 
