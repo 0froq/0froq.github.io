@@ -129,6 +129,7 @@ onUnmounted(() => {
           aria-hidden="true"
         />
         <IssuePeekCard
+          class="issue-peek-sheet"
           dialog
           spot
           :entry="entry"

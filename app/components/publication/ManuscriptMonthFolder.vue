@@ -324,12 +324,21 @@ function onPointerUp(event: PointerEvent) {
 /** One capture listener on the stage instead of a handler prop per card: a re-created
  * per-card handler is what forced every sheet to re-render on each crossing. */
 function onStagePick(event: MouseEvent) {
-  if (lastDrag >= DRAG_GATE) return
   const target = event.target
   if (!(target instanceof Element)) return
-  if (target.closest('[data-issue-peek-cta], [aria-label="Dismiss"]')) return
+  // A scrub that releases on a sheet must not also open the link now stretched over it.
+  // event.detail is 0 for a click from the keyboard, which is never the end of a drag.
+  if (lastDrag >= DRAG_GATE && event.detail > 0) {
+    event.preventDefault()
+    event.stopPropagation()
+    return
+  }
+  if (target.closest('[aria-label="Dismiss"]')) return
   const path = target.closest('[data-sheet-path]')?.getAttribute('data-sheet-path')
   if (!path || path === front.value) return
+  // Enter on a focused sheet link is a click at detail 0, and should follow the link even
+  // when that sheet is not the front one.
+  if (event.detail === 0) return
   event.preventDefault()
   event.stopPropagation()
   const index = sheets.value.findIndex(item => item.path === path)
@@ -518,7 +527,6 @@ watch(cursor, syncStage)
         :data-sheet-path="entry.path"
         :style="cardStyles[index]"
         :entry="entry"
-        :flip="front === entry.path"
         :spot="front === entry.path"
         @click.stop
       />

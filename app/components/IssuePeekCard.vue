@@ -3,12 +3,10 @@ const props = withDefaults(
   defineProps<{
     entry: LayerEntry
     dialog?: boolean
-    flip?: boolean
     /** Mouse-following ink. Only the active card should turn this on. */
     spot?: boolean
   }>(),
   {
-    flip: true,
     spot: false,
   },
 )
@@ -18,7 +16,6 @@ const titleRef = useTemplateRef<HTMLElement>('title')
 
 const route = useRoute()
 const { remember } = useIssueArticleReturn()
-const flipped = ref(false)
 
 const metaBits = computed(() => {
   const bits: string[] = []
@@ -33,66 +30,27 @@ const evergreen = computed(() => isIssueEvergreen(props.entry))
 
 const summary = computed(() => props.entry.description?.trim() || props.entry.slip?.trim() || '')
 
-/** A card only turns over when there is something on its back to read. */
-const canFlip = computed(() => props.flip && Boolean(summary.value))
-
-const flipHint = computed(() => {
-  if (!canFlip.value) return undefined
-  return flipped.value ? '点击翻回正面' : '点击翻面看摘要'
-})
-
-watch(
-  () => props.entry.path,
-  () => {
-    flipped.value = false
-  },
-)
-
-watch(canFlip, can => {
-  if (!can) flipped.value = false
-})
-
-function onCardClick(event: MouseEvent) {
-  if (!canFlip.value) return
-  if (event.target instanceof Element && event.target.closest('a, button')) return
-  flipped.value = !flipped.value
-}
-
-/** Enter and space flip the card when the card itself has focus, not its 原文 link. */
-function onCardKey(event: KeyboardEvent) {
-  if (event.target !== event.currentTarget) return
-  if (event.key !== 'Enter' && event.key !== ' ') return
-  if (!canFlip.value) return
-  event.preventDefault()
-  flipped.value = !flipped.value
-}
+/** A long title wraps to two lines, so it is set smaller and the summary below it keeps room. */
+const compactTitle = computed(() => !titleFitsOneLine(props.entry.title, props.dialog))
 </script>
 
 <template>
   <div
     :id="dialog ? 'issue-peek-float' : undefined"
-    class="group/sheet focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-[3px]"
-    un-perspective="[72rem]"
+    class="group/sheet"
     :class="dialog ? 'w-full max-w-96' : 'w-64 max-w-full'"
     :data-dialog="dialog ? '' : undefined"
     un-overflow="visible data-[dialog]:auto"
     :role="dialog ? 'dialog' : 'region'"
     :aria-modal="dialog ? 'true' : undefined"
     :aria-labelledby="dialog ? 'issue-peek-float-title' : undefined"
-    :aria-pressed="flipped"
-    :data-flippable="canFlip ? '' : undefined"
-    :title="flipHint"
-    :tabindex="canFlip ? 0 : undefined"
     aria-live="polite"
     un-relative
     un-isolate
     un-mx-auto
     un-min-w-0
     un-shadow-none
-    un-cursor="data-[flippable]:pointer"
     ref="card"
-    @click="onCardClick"
-    @keydown="onCardKey"
   >
     <IssuePeekSpot
       v-if="spot"
@@ -119,295 +77,155 @@ function onCardKey(event: KeyboardEvent) {
       un-pointer-events-none
       un-absolute
       un-inset-0
-      un-transform-3d
       un-transition-transform
       un-duration-160
       un-ease-paper
     >
       <div
-        un-pointer-events-none
-        un-relative
-        un-h-full
-        un-w-full
-        un-transform-3d
-        un-transition-transform
-        un-duration-500
-        un-ease-paper
-        un-rotate-y="data-[face=back]:180"
-        :data-face="flipped ? 'back' : 'front'"
+        class="issue-peek-face"
+        un-chrome-blur
+        un-pointer-events-auto
+        un-absolute
+        un-inset-0
+        un-flex
+        un-flex-col
+        un-justify-between
+        un-gap-3
+        un-overflow-hidden
+        un-px-5
+        un-py-4
       >
-        <div
-          class="issue-peek-face pointer-events-none data-[shown]:pointer-events-auto"
-          :data-shown="flipped ? undefined : ''"
-          un-chrome-blur
-          un-pointer-events="none data-[shown]:auto"
-          un-z="0 data-[shown]:1"
+        <span
+          class="issue-peek-halo"
+          aria-hidden="true"
           un-absolute
           un-inset-0
+          un-z-0
+          un-border
+          un-border-ink
+          un-rounded-sm
+          un-pointer-events-none
+          un-opacity="0 group-hover/sheet:100 group-focus-within/sheet:100"
+          un-transition-opacity
+          un-duration-200
+          un-ease-paper
+        />
+
+        <div
+          un-relative
+          un-z-1
+          un-min-h-0
+          un-flex-1
           un-flex
           un-flex-col
-          un-justify-between
-          un-gap-4
+          un-gap-1.5
           un-overflow-hidden
-          un-translate-z-px
-          un-px-5
-          un-py-4
         >
-          <span
-            class="issue-peek-halo"
-            aria-hidden="true"
-            un-absolute
-            un-inset-0
-            un-z-0
-            un-border
-            un-border-ink
-            un-rounded-sm
-            un-pointer-events-none
-            un-opacity="0 group-hover/sheet:100 group-focus-within/sheet:100"
-            un-transition-opacity
-            un-duration-200
-            un-ease-paper
-          />
-
           <div
+            ref="title"
             un-relative
-            un-z-1
-            un-min-h-0
-            un-flex-1
-            un-flex
-            un-flex-col
-            un-overflow-hidden
+            un-w-fit
+            un-max-w-full
           >
-            <div
-              ref="title"
-              un-relative
+            <h2
+              un-m-0
               un-w-fit
               un-max-w-full
+              un-font-serif
+              un-font-normal
+              class="issue-peek-heading text-ink/90"
+              :class="compactTitle ? 'text-2xl' : 'text-3xl'"
+              un-leading-tight
+              un-line-clamp-2
             >
-              <h2
-                un-m-0
-                un-w-fit
-                un-max-w-full
-                un-font-serif
-                un-font-normal
-                class="text-3xl text-ink/60"
-                un-leading-tight
-                un-line-clamp-3
-              >
-                {{ entry.title }}
-              </h2>
-              <span
-                class="issue-peek-title-halo text-3xl text-ink"
-                aria-hidden="true"
-                un-absolute
-                un-inset-0
-                un-font-serif
-                un-font-normal
-                un-leading-tight
-                un-line-clamp-3
-                un-pointer-events-none
-                un-opacity="0 group-hover/sheet:100 group-focus-within/sheet:100"
-                un-transition-opacity
-                un-duration-200
-                un-ease-paper
-                >{{ entry.title }}</span
-              >
-            </div>
+              {{ entry.title }}
+            </h2>
+            <span
+              class="issue-peek-heading issue-peek-title-halo text-ink"
+              :class="compactTitle ? 'text-2xl' : 'text-3xl'"
+              aria-hidden="true"
+              un-absolute
+              un-inset-0
+              un-font-serif
+              un-font-normal
+              un-leading-tight
+              un-line-clamp-2
+              un-pointer-events-none
+              un-opacity="0 group-hover/sheet:100 group-focus-within/sheet:100"
+              un-transition-opacity
+              un-duration-200
+              un-ease-paper
+              >{{ entry.title }}</span
+            >
           </div>
 
-          <div
-            un-relative
-            un-z-1
-            un-flex
-            un-flex-col
-            un-gap-1
+          <p
+            v-if="summary"
+            class="issue-peek-summary"
+            un-m-0
+            un-min-h-0
+            un-font-serif
+            un-text="sm ink/70"
+            un-leading-snug
           >
-            <p
-              v-if="evergreen"
-              un-m-0
-              un-font-italic
-              un-text="base green-600/80 dark:green-300/80"
-              un-tracking-wide
-            >
-              evergreen
-            </p>
-            <div
-              un-flex
-              un-min-w-0
-              un-items-center
-              un-justify-between
-              un-gap-3
-            >
-              <p
-                v-if="metaBits.length"
-                un-m-0
-                un-min-w-0
-                un-font-mono
-                un-text="xs muted"
-                un-tracking-wide
-                un-tabular-nums
-              >
-                <template
-                  v-for="(bit, i) in metaBits"
-                  :key="bit"
-                >
-                  <span
-                    v-if="i"
-                    aria-hidden="true"
-                    un-mx-2
-                    un-opacity-70
-                    >·</span
-                  >
-                  <span>{{ bit }}</span>
-                </template>
-              </p>
-              <div
-                un-ml-auto
-                un-flex
-                un-shrink-0
-                un-items-center
-                un-gap-3
-              >
-                <span
-                  v-if="canFlip"
-                  class="issue-peek-act"
-                  aria-hidden="true"
-                  un-font-mono
-                  un-text-xs
-                  un-tracking-wide
-                  >摘要 ↻</span
-                >
-                <NuxtLink
-                  data-issue-peek-cta
-                  class="issue-peek-read"
-                  un-reach-hit
-                  un-shrink-0
-                  un-m-0
-                  un-font-mono
-                  un-text-xs
-                  un-tracking-wide
-                  aria-label="Open original"
-                  :to="entry.path"
-                  @click.stop="remember(route.fullPath)"
-                >
-                  <span
-                    class="issue-peek-read__bar"
-                    aria-hidden="true"
-                  />
-                  原文
-                </NuxtLink>
-              </div>
-            </div>
-          </div>
+            {{ summary }}
+          </p>
         </div>
 
         <div
-          class="issue-peek-face pointer-events-none data-[shown]:pointer-events-auto"
-          :data-shown="flipped ? '' : undefined"
-          un-chrome-blur
-          un-pointer-events="none data-[shown]:auto"
-          un-z="0 data-[shown]:1"
-          un-absolute
-          un-inset-0
+          un-z-1
           un-flex
           un-flex-col
-          un-gap-4
-          un-overflow-hidden
-          un-rotate-y-180
-          un-translate-z-px
-          un-px-5
-          un-py-4
+          un-gap-1
         >
-          <span
-            aria-hidden="true"
-            un-absolute
-            un-right-0
-            un-bottom-0
-            un-z-0
-            un-max-w-full
-            un-overflow-hidden
-            un-font-serif
-            un-italic
-            un-font-medium
-            class="text-[5.5rem] text-ink/11"
-            un-leading-none
-            un-tracking-tight
-            un-pointer-events-none
-            un-select-none
-            >froQ</span
-          >
-          <span
-            class="issue-peek-mark-stroke text-[5.5rem]"
-            aria-hidden="true"
-            un-absolute
-            un-inset-0
-            un-z-0
-            un-flex
-            un-items-end
-            un-justify-end
-            un-overflow-hidden
-            un-font-serif
-            un-italic
-            un-font-medium
-            un-text-transparent
-            un-leading-none
-            un-tracking-tight
-            un-pointer-events-none
-            un-select-none
-            un-opacity="0 group-hover/sheet:60 group-focus-within/sheet:60"
-            un-transition-opacity
-            un-duration-200
-            un-ease-paper
-            >froQ</span
-          >
-          <span
-            class="issue-peek-halo"
-            aria-hidden="true"
-            un-absolute
-            un-inset-0
-            un-z-0
-            un-border
-            un-border-ink
-            un-rounded-sm
-            un-pointer-events-none
-            un-opacity="0 group-hover/sheet:100 group-focus-within/sheet:100"
-            un-transition-opacity
-            un-duration-200
-            un-ease-paper
-          />
-
-          <span
-            class="issue-peek-rules"
-            aria-hidden="true"
-          />
-
           <p
-            un-relative
-            un-z-1
+            v-if="evergreen"
             un-m-0
-            un-min-h-0
-            un-self-start
-            un-overflow-auto
-            un-font-serif
-            class="issue-peek-summary"
-            un-text="sm ink"
-          >
-            {{ summary || 'No summary.' }}
-          </p>
-
-          <span
-            v-if="canFlip"
-            class="issue-peek-act"
-            aria-hidden="true"
-            un-relative
-            un-z-1
-            un-mt-auto
-            un-self-end
-            un-font-mono
-            un-text-xs
+            un-font-italic
+            un-text="base green-600/80 dark:green-300/80"
             un-tracking-wide
-            >正面 ↺</span
           >
+            evergreen
+          </p>
+          <div
+            un-flex
+            un-min-w-0
+            un-items-center
+            un-justify-between
+            un-gap-3
+          >
+            <p
+              v-if="metaBits.length"
+              un-m-0
+              un-min-w-0
+              un-font-mono
+              un-text="xs muted"
+              un-tracking-wide
+              un-tabular-nums
+            >
+              <template
+                v-for="(bit, i) in metaBits"
+                :key="bit"
+              >
+                <span
+                  v-if="i"
+                  aria-hidden="true"
+                  un-mx-2
+                  un-opacity-70
+                  >·</span
+                >
+                <span>{{ bit }}</span>
+              </template>
+            </p>
+            <NuxtLink
+              data-issue-peek-cta
+              class="issue-peek-read"
+              draggable="false"
+              :aria-label="`打开原文：${entry.title}`"
+              :to="entry.path"
+              @click.stop="remember(route.fullPath)"
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -420,91 +238,84 @@ function onCardKey(event: KeyboardEvent) {
 }
 
 .issue-peek-read {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--ink);
-  line-height: 1;
+  display: block;
   text-decoration: none;
-  transition:
-    color 200ms var(--ease-out),
-    transform 160ms var(--ease-out);
+  -webkit-user-drag: none;
 }
 
-.issue-peek-read__bar {
-  width: 1px;
-  height: 0.65em;
-  background: var(--colored-ink);
-  transition: height 200ms var(--ease-out);
+/* The whole card is the link: the empty anchor's ::after covers the face (its containing
+   block), so a click anywhere, a right-click to open in a new tab, or the hover cursor all
+   land on one anchor. No transform on this anchor, even on :active: a transformed element
+   becomes the containing block for its absolute children, which would shrink the stretch to
+   the anchor's empty box on press. */
+.issue-peek-read::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 
-.issue-peek-read:hover,
-.issue-peek-read:focus-visible {
-  color: var(--colored-ink);
-}
-
-.issue-peek-read:hover .issue-peek-read__bar,
-.issue-peek-read:focus-visible .issue-peek-read__bar {
-  height: 1em;
-}
-
-.issue-peek-read:active {
-  transform: translateY(1px);
-}
-
-.issue-peek-face {
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-/* Parent `pointer-events: none` does not disable button/link descendants. */
-.issue-peek-face:not([data-shown]),
-.issue-peek-face:not([data-shown]) :deep(*) {
-  pointer-events: none;
+/* The face is the link's visible outline, so keyboard focus rings the whole card. */
+.issue-peek-face:has(.issue-peek-read:focus-visible) {
+  outline: 1px solid var(--colored-ink);
+  outline-offset: 3px;
 }
 
 /* An index card: square-ish stock with a hairline edge and a second, darker edge underneath, so
    a stack of sheets in the fan reads as thick paper rather than flat rectangles. */
 .issue-peek-face {
-  --pitch: 1.25rem;
   border-radius: 3px;
   box-shadow:
     inset 0 0 0 1px var(--line),
     0 1.5px 0 color-mix(in srgb, var(--ink) 16%, var(--paper)),
     0 4px 10px -8px color-mix(in srgb, var(--ink) 40%, transparent);
+  transition:
+    transform 200ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
 }
 
-/* The back is the writing side: ruled lines, one per line box of the summary. */
-.issue-peek-rules {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 1rem;
-  bottom: 1rem;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent calc(var(--pitch) - 1px),
-    color-mix(in srgb, var(--line) 60%, transparent) calc(var(--pitch) - 1px),
-    color-mix(in srgb, var(--line) 60%, transparent) var(--pitch)
-  );
-  pointer-events: none;
+/* Whole-card hover: the sheet is picked up off the stack, inked at the edge, then settles with
+   a small wobble. Hover is read from the untransformed root, so a lift or wobble near the card
+   edge never moves the card out from under the pointer. */
+.group\/sheet:hover .issue-peek-face,
+.issue-peek-face:has(.issue-peek-read:focus-visible) {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 0 0 1px var(--ink),
+    0 3px 0 color-mix(in srgb, var(--ink) 22%, var(--paper)),
+    0 10px 18px -10px color-mix(in srgb, var(--ink) 42%, transparent);
 }
 
+.group\/sheet:hover .issue-peek-face {
+  animation: issue-peek-pick 560ms ease-in-out;
+}
+
+@keyframes issue-peek-pick {
+  0% {
+    transform: translateY(0) rotate(0deg);
+  }
+  32% {
+    transform: translateY(-4.4px) rotate(-0.75deg);
+  }
+  58% {
+    transform: translateY(-2.4px) rotate(0.45deg);
+  }
+  78% {
+    transform: translateY(-3.4px) rotate(-0.22deg);
+  }
+  92% {
+    transform: translateY(-2.85px) rotate(0.08deg);
+  }
+  100% {
+    transform: translateY(-3px) rotate(0deg);
+  }
+}
+
+/* The summary takes whatever height the title leaves and is cut at a whole line. */
 .issue-peek-summary {
-  line-height: var(--pitch);
-}
-
-/* The turn cue: the action is a word in the footer row, next to 原文, in the same mono. */
-.issue-peek-act {
-  color: var(--muted);
-  white-space: nowrap;
-  transition: color 200ms var(--ease-out);
-}
-
-.group\/sheet:hover .issue-peek-act,
-.group\/sheet:focus-visible .issue-peek-act {
-  color: var(--ink);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .issue-peek-mark-stroke,
@@ -550,6 +361,14 @@ function onCardKey(event: KeyboardEvent) {
   .issue-peek-title-halo {
     mask-image: none;
     -webkit-mask-image: none;
+  }
+
+  .issue-peek-face {
+    transition: none;
+  }
+
+  .group\/sheet:hover .issue-peek-face {
+    animation: none;
   }
 }
 </style>
