@@ -552,20 +552,6 @@ watch(
                       />
                     </a>
                     <span
-                      v-if="cell.today"
-                      class="manuscript-wheel__today-note"
-                      aria-hidden="true"
-                    >
-                      <InkArrow
-                        class="manuscript-wheel__today-mark"
-                        :seed="`wheel-today:${cell.key}`"
-                        dir="left"
-                        label=""
-                        aria-hidden="true"
-                      />
-                      <span>today</span>
-                    </span>
-                    <span
                       v-if="showsRing(cell.key)"
                       class="manuscript-wheel__ring"
                       un-absolute
@@ -585,20 +571,6 @@ watch(
                       class="manuscript-wheel__sketch"
                       aria-hidden="true"
                     />
-                    <span
-                      v-if="cell.today"
-                      class="manuscript-wheel__today-note"
-                      aria-hidden="true"
-                    >
-                      <InkArrow
-                        class="manuscript-wheel__today-mark"
-                        :seed="`wheel-today:${cell.key}`"
-                        dir="left"
-                        label=""
-                        aria-hidden="true"
-                      />
-                      <span>today</span>
-                    </span>
                   </span>
                 </template>
               </template>
@@ -827,37 +799,11 @@ watch(
   transition: opacity 160ms var(--ease-out);
 }
 
-/* Today is marked by a margin note in the blank days to its right, not by a mark in
-   the cell: the cell keeps its square so an entry's fill still reads as an entry. */
+/* Today is marked only by the accent hairline: the square and its entry fill stay
+   untouched, so an entry's fill still reads as an entry. */
 .manuscript-wheel__cell.is-today .manuscript-wheel__sketch::before {
   border-color: var(--colored-ink);
-  opacity: 0.78;
-}
-
-.manuscript-wheel__today-note {
-  position: absolute;
-  left: calc(100% + var(--wheel-cell) * 0.22);
-  top: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  white-space: nowrap;
-  font-family: 'LXGW Bright Code TC', ui-monospace, monospace;
-  font-size: clamp(9px, calc(var(--wheel-cell) * 0.38), 11px);
-  line-height: 1;
-  letter-spacing: 0.04em;
-  color: var(--colored-ink);
-  pointer-events: none;
-}
-
-.manuscript-wheel__today-note :deep(.ink-arrow) {
-  color: inherit;
-}
-
-.manuscript-wheel__today-note :deep(svg) {
-  width: 1.15em;
-  height: 1.15em;
+  opacity: 0.85;
 }
 
 .manuscript-wheel__cell.is-empty {
