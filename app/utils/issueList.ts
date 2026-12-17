@@ -31,6 +31,41 @@ function nodePlain(node: unknown): string {
   return nodeText(node).replace(/\s+/g, ' ').trim()
 }
 
+/** Text with its authored line breaks kept, horizontal runs collapsed. */
+function nodeLineText(node: unknown): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (!Array.isArray(node)) return ''
+  if (node[0] === 'br') return '\n'
+  return node.slice(2).map(nodeLineText).join('')
+}
+
+function nodeLines(node: unknown): string {
+  return nodeLineText(node)
+    .split(/\r?\n/)
+    .map(line => line.replace(/[ \t\f\v\u00A0]+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n')
+}
+
+function blockLines(node: unknown): string {
+  if (!Array.isArray(node)) return ''
+  const tag = node[0]
+  if (tag === 'p') return nodeLines(node)
+  if (tag !== 'blockquote') return ''
+  const lines: string[] = []
+  for (const child of node.slice(2)) {
+    if (typeof child === 'string') {
+      const text = nodeLines(child)
+      if (text) lines.push(text)
+      continue
+    }
+    if (!Array.isArray(child)) continue
+    const text = nodeLines(child)
+    if (text) lines.push(text)
+  }
+  return lines.join('\n')
+}
+
 /** Cairn tag lines, including ATX headings that ate the first `#`. */
 function parseTagLine(text: string): string[] | null {
   const parts = text.split(/\s+/).filter(Boolean)
@@ -88,11 +123,11 @@ export function issueGatheringNote(body: unknown, fallback?: string): string {
       const tag = node[0]
       if (tag === 'hr' || (typeof tag === 'string' && /^h[1-6]$/.test(tag))) break
       if (tag !== 'p') continue
-      const text = nodePlain(node)
-      if (!isProse(text)) continue
-      paras.push(text)
+      if (!isProse(nodePlain(node))) continue
+      const text = nodeLines(node).trim()
+      if (text) paras.push(text)
     }
-    const joined = paras.join(' ').trim()
+    const joined = paras.join('\n').trim()
     if (joined) return joined
   }
   const fromMeta = fallback?.trim() ?? ''
@@ -108,15 +143,19 @@ export function issueSlip(body: unknown, fallback?: string): string {
       if (!Array.isArray(node)) continue
       const tag = node[0]
       if (tag !== 'p' && tag !== 'blockquote') continue
-      const text = nodePlain(node)
-      if (!isProse(text)) continue
+      if (!isProse(nodePlain(node))) continue
+      const text = blockLines(node).trim()
+      if (!text) continue
       paras.push(text)
-      if (paras.join(' ').length > 200) break
+      if (paras.join('\n').length > 200) break
     }
-    const joined = paras.join(' ').trim()
+    const joined = paras.join('\n').trim()
     if (joined) {
       if (joined.length <= 240) return joined
-      return `${joined.slice(0, 240).replace(/\s+\S*$/, '')}…`
+      return `${joined
+        .slice(0, 240)
+        .replace(/\s+\S*$/, '')
+        .trimEnd()}…`
     }
   }
   const fromMeta = fallback?.trim() ?? ''

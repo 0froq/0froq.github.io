@@ -95,7 +95,7 @@ function cabinetTouched(item: LayerEntry) {
           />
           <p
             v-if="item.slip"
-            class="text-[0.95rem] text-muted leading-relaxed m-0 max-w-[36em] font-serif md:text-base group-data-[rest]/row:text-ink/80 group-data-[void]/row:text-muted/40 group-hover/row:text-ink/80"
+            class="text-[0.95rem] text-muted leading-relaxed m-0 max-w-[36em] font-serif whitespace-pre-line md:text-base group-data-[rest]/row:text-ink/80 group-data-[void]/row:text-muted/40 group-hover/row:text-ink/80"
             un-line-clamp-2
           >
             {{ item.slip }}

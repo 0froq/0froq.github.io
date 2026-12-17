@@ -29,4 +29,20 @@ describe('issue summary fallbacks', () => {
     expect(issueExcerpt(body)).toBe('期末和背书。')
     expect(issueSlip(body)).toBe('期末和背书。')
   })
+
+  it('keeps authored line breaks in a slip', () => {
+    const body = {
+      type: 'minimark',
+      value: [['p', {}, '阳光怎么看 /\n都在强人所难 /\n外面再温暖 /']],
+    }
+    expect(issueSlip(body)).toBe('阳光怎么看 /\n都在强人所难 /\n外面再温暖 /')
+  })
+
+  it('keeps line breaks between blockquote paragraphs', () => {
+    const body = {
+      type: 'minimark',
+      value: [['blockquote', {}, ['p', {}, '第一行\n第二行'], ['p', {}, '第三行']]],
+    }
+    expect(issueSlip(body)).toBe('第一行\n第二行\n第三行')
+  })
 })
