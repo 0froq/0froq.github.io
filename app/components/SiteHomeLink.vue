@@ -16,12 +16,13 @@ const { away } = useSiteChromeAway()
     un-h="[var(--site-chrome)]"
     un-items-center
   >
-    <SiteChromeNav
+    <NuxtLink
+      class="site-home-link__mark"
       to="/"
       aria-label="Home"
     >
-      home
-    </SiteChromeNav>
+      <SvgFroqLogo width="50px" />
+    </NuxtLink>
   </div>
 </template>
 
@@ -33,5 +34,23 @@ const { away } = useSiteChromeAway()
 .site-home-link[data-away] {
   transform: translateY(-120%);
   pointer-events: none;
+}
+
+.site-home-link__mark {
+  display: inline-flex;
+  align-items: center;
+  color: var(--logo);
+  -webkit-user-drag: none;
+  transition: color 180ms var(--ease-out);
+}
+
+.site-home-link__mark:hover,
+.site-home-link__mark:focus-visible {
+  color: var(--colored-ink);
+}
+
+.site-home-link__mark :deep(.froq-logo) {
+  display: block;
+  height: auto;
 }
 </style>
