@@ -6,13 +6,35 @@ const props = withDefaults(
     entry: LayerEntry
     /** `title` pins the pointer to the first line; default is the row midline. */
     arrow?: 'mid' | 'title'
+    /** Open the article straight away instead of hovering or pinning a peek card. */
+    direct?: boolean
   }>(),
   {
     arrow: 'mid',
+    direct: false,
   },
 )
 
 const peek = usePublicationPeek()
+const route = useRoute()
+const { remember } = useIssueArticleReturn()
+
+function onEnter() {
+  if (!props.direct) peek.hover(props.entry)
+}
+
+function onLeave() {
+  if (!props.direct) peek.leave()
+}
+
+function onClick(event: MouseEvent) {
+  if (!props.direct) {
+    peek.activate(props.entry, event)
+    return
+  }
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+  remember(route.fullPath)
+}
 </script>
 
 <template>
@@ -24,14 +46,14 @@ const peek = usePublicationPeek()
     un-pr-4
     :href="props.entry.path"
     :data-void="props.entry.status === 'void' ? '' : undefined"
-    :data-rest="peek.isShown(props.entry) ? '' : undefined"
-    :data-pin="peek.isPinned(props.entry) ? '' : undefined"
+    :data-rest="!props.direct && peek.isShown(props.entry) ? '' : undefined"
+    :data-pin="!props.direct && peek.isPinned(props.entry) ? '' : undefined"
     un-focus-visible="outline outline-1 outline-colored-ink outline-offset-[3px]"
-    @pointerenter="peek.hover(props.entry)"
-    @pointerleave="peek.leave"
-    @focusin="peek.hover(props.entry)"
-    @focusout="peek.leave"
-    @click="peek.activate(props.entry, $event)"
+    @pointerenter="onEnter"
+    @pointerleave="onLeave"
+    @focusin="onEnter"
+    @focusout="onLeave"
+    @click="onClick"
   >
     <span
       class="entry-link__arrow"
@@ -51,7 +73,7 @@ const peek = usePublicationPeek()
         dir="left"
         size="lg"
         pace="fast"
-        :drawn="peek.isPinned(props.entry)"
+        :drawn="!props.direct && peek.isPinned(props.entry)"
       />
     </span>
     <slot

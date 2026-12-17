@@ -43,6 +43,7 @@ function cabinetTouched(item: LayerEntry) {
           v-slot="{ shown }"
           :entry="item"
           arrow="title"
+          direct
           class="group/row ink-host"
           data-ink-frame
           un-flex
