@@ -547,14 +547,24 @@ watch(
                       @blur="onLeave"
                     >
                       <span
-                        class="manuscript-wheel__sketch"
-                        :class="{
-                          'is-fill': true,
-                          'has-mark': cell.today,
-                        }"
+                        class="manuscript-wheel__sketch is-fill"
                         aria-hidden="true"
                       />
                     </a>
+                    <span
+                      v-if="cell.today"
+                      class="manuscript-wheel__today-note"
+                      aria-hidden="true"
+                    >
+                      <InkArrow
+                        class="manuscript-wheel__today-mark"
+                        :seed="`wheel-today:${cell.key}`"
+                        dir="left"
+                        label=""
+                        aria-hidden="true"
+                      />
+                      <span>today</span>
+                    </span>
                     <span
                       v-if="showsRing(cell.key)"
                       class="manuscript-wheel__ring"
@@ -573,9 +583,22 @@ watch(
                   >
                     <span
                       class="manuscript-wheel__sketch"
-                      :class="{ 'has-mark': cell.today }"
                       aria-hidden="true"
                     />
+                    <span
+                      v-if="cell.today"
+                      class="manuscript-wheel__today-note"
+                      aria-hidden="true"
+                    >
+                      <InkArrow
+                        class="manuscript-wheel__today-mark"
+                        :seed="`wheel-today:${cell.key}`"
+                        dir="left"
+                        label=""
+                        aria-hidden="true"
+                      />
+                      <span>today</span>
+                    </span>
                   </span>
                 </template>
               </template>
@@ -804,9 +827,37 @@ watch(
   transition: opacity 160ms var(--ease-out);
 }
 
-/* Today marker: small colored dot in the center. */
-.manuscript-wheel__sketch.has-mark {
-  background: radial-gradient(circle, var(--colored-ink) 0 9%, transparent 10%);
+/* Today is marked by a margin note in the blank days to its right, not by a mark in
+   the cell: the cell keeps its square so an entry's fill still reads as an entry. */
+.manuscript-wheel__cell.is-today .manuscript-wheel__sketch::before {
+  border-color: var(--colored-ink);
+  opacity: 0.78;
+}
+
+.manuscript-wheel__today-note {
+  position: absolute;
+  left: calc(100% + var(--wheel-cell) * 0.22);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+  font-family: 'LXGW Bright Code TC', ui-monospace, monospace;
+  font-size: clamp(9px, calc(var(--wheel-cell) * 0.38), 11px);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--colored-ink);
+  pointer-events: none;
+}
+
+.manuscript-wheel__today-note :deep(.ink-arrow) {
+  color: inherit;
+}
+
+.manuscript-wheel__today-note :deep(svg) {
+  width: 1.15em;
+  height: 1.15em;
 }
 
 .manuscript-wheel__cell.is-empty {
@@ -839,7 +890,7 @@ watch(
 }
 
 .manuscript-wheel__cell.is-empty.is-today {
-  --cell-tone: 0.8;
+  --cell-tone: 1;
   background-color: transparent;
 }
 
