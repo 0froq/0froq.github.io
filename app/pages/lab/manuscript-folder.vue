@@ -23,13 +23,6 @@ const { data: entries } = await useAsyncData('lab-manuscript-folder', async () =
     .map(entry => toLayerEntry(entry))
 })
 
-const route = useRoute()
-/** `?month=2026-06` opens that month, so a month with summaries can be checked. */
-const month = computed(() => {
-  const value = route.query.month
-  return typeof value === 'string' ? value : undefined
-})
-
 useHead({
   title: 'lab · folder',
   meta: [{ name: 'robots', content: 'noindex' }],
@@ -62,9 +55,6 @@ useHead({
         back to manuscript
       </NuxtLink>
     </p>
-    <PublicationManuscriptMonthFolder
-      :items="entries ?? []"
-      :month="month"
-    />
+    <PublicationManuscriptMonthFolder :items="entries ?? []" />
   </div>
 </template>
