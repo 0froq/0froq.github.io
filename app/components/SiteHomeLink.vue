@@ -9,7 +9,7 @@ const { away } = useSiteChromeAway()
     class="site-home-link"
     :data-away="away ? '' : undefined"
     un-fixed
-    un-top-0
+    un-top="[0.5rem]"
     un-left="[var(--gutter)]"
     un-z-40
     un-flex
