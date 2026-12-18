@@ -10,7 +10,7 @@ withDefaults(
   },
 )
 
-const { publication } = useIssueFrame()
+const { publication, isTags } = useIssueFrame()
 const { away } = useSiteChromeAway()
 </script>
 
@@ -45,8 +45,8 @@ const { away } = useSiteChromeAway()
         un-flex-1
       />
       <PublicationRoomSwitch
-        v-if="publication"
-        :current="publication.slug"
+        v-if="publication || isTags"
+        :current="publication?.slug"
         size="chrome"
         un-shrink-0
       />

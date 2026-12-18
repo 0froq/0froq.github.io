@@ -53,6 +53,7 @@ export function useIssueFrame() {
   const publication = computed(() => findPublicationSection(sectionSlug.value) ?? null)
 
   const isHome = computed(() => route.path === '/')
+  const isTags = computed(() => route.path === '/tags' || route.path.startsWith('/tags/'))
   const section = computed(
     () => publication.value?.slug ?? (route.path.startsWith('/dashboard') ? 'dashboard' : 'home'),
   )
@@ -62,8 +63,11 @@ export function useIssueFrame() {
     () => sheetChrome.value === 'article' || (sheetChrome.value == null && routeIsArticle.value),
   )
   const isHub = computed(
-    () => sheetChrome.value === 'hub' || (sheetChrome.value == null && routeIsHub.value),
+    () =>
+      sheetChrome.value === 'hub' ||
+      isTags.value ||
+      (sheetChrome.value == null && routeIsHub.value),
   )
 
-  return { section, publication, isHome, isHub, isArticle, articleTitle }
+  return { section, publication, isHome, isHub, isTags, isArticle, articleTitle }
 }

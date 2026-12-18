@@ -1,7 +1,7 @@
 <script setup lang="ts">
 withDefaults(
   defineProps<{
-    current: PublicationRoom
+    current?: PublicationRoom
     size?: 'display' | 'chrome'
   }>(),
   {
