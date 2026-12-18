@@ -1,4 +1,4 @@
-import { findPublicationSection, publicationRoot } from '~/utils/layers'
+import { findPublicationSection, publicationRoot } from '../utils/layers'
 
 export interface ArticleBack {
   to: string
@@ -9,7 +9,7 @@ export function useIssueArticleReturn() {
   const returnTo = useState<string | null>('issue-article-return', () => null)
 
   function remember(path: string) {
-    if (!publicationRoot(path)) return
+    if (!isArticleReturnPath(path)) return
     returnTo.value = path
   }
 
@@ -24,8 +24,12 @@ export function useIssueArticleReturn() {
   return { returnTo, remember, clear, resolveArticleBack }
 }
 
-function issueArticleBackTo(currentPath: string, saved: string | null): string {
-  if (saved && publicationRoot(saved)) return saved
+function isArticleReturnPath(path: string) {
+  return Boolean(publicationRoot(path)) || path === '/tags' || path.startsWith('/tags/')
+}
+
+export function issueArticleBackTo(currentPath: string, saved: string | null): string {
+  if (saved && isArticleReturnPath(saved)) return saved
   return issueArticleFallback(currentPath)
 }
 
@@ -35,6 +39,7 @@ export function issueArticleFallback(path: string): string {
 }
 
 export function labelForArticleBack(to: string): string {
+  if (to === '/tags' || to.startsWith('/tags/')) return 'Tags'
   const section = to.split(/[?#]/, 1)[0]?.split('/').filter(Boolean)[0]
   if (!section) return 'Home'
   return findPublicationSection(section)?.label ?? 'Home'

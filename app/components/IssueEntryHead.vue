@@ -161,15 +161,19 @@ const hasArticleRail = computed(() => hasMeta.value || hasTags.value)
           un-tracking="[0.04em]"
           un-leading-normal
         >
-          <span
+          <NuxtLink
             v-for="tag in entry.tags"
             :key="tag"
+            :to="tagPath(tag)"
+            class="transition-colors hover:text-colored-ink focus-visible:text-colored-ink"
             un-inline-flex
             un-items-center
+            un-text-inherit
+            un-decoration-none
           >
             <InkHash :seed="`${entry.path}:${tag}`" />
             <span>{{ tag }}</span>
-          </span>
+          </NuxtLink>
         </div>
       </div>
     </template>
@@ -219,15 +223,19 @@ const hasArticleRail = computed(() => hasMeta.value || hasTags.value)
         un-flex="~ col"
         un-gap="[0.45rem]"
       >
-        <span
+        <NuxtLink
           v-for="tag in entry.tags"
           :key="tag"
+          :to="tagPath(tag)"
+          class="transition-colors hover:text-colored-ink focus-visible:text-colored-ink"
           un-inline-flex
           un-items-center
+          un-text-inherit
+          un-decoration-none
         >
           <InkHash :seed="`${entry.path}:${tag}`" />
           <span>{{ tag }}</span>
-        </span>
+        </NuxtLink>
       </div>
     </div>
   </header>
