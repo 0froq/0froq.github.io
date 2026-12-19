@@ -8,6 +8,10 @@ const props = defineProps<{
 const summaries = computed(() => buildTagSummaries(props.items))
 const taggedCount = computed(() => props.items.filter(item => item.tags?.length).length)
 const hashPath = inkGlyphPath('tags.index', 'hash')
+
+function tagSize(count: number) {
+  return `${(1.18 + Math.sqrt(count) * 1.08).toFixed(2)}rem`
+}
 </script>
 
 <template>
@@ -15,54 +19,15 @@ const hashPath = inkGlyphPath('tags.index', 'hash')
     class="tag-page"
     un-relative
     un-h-dvh
-    un-overflow-y-auto
-    un-px="[var(--gutter)]"
-    un-pt="[calc(var(--site-chrome)+2.25rem)]"
-    un-pb="[calc(var(--site-footer)+2.5rem)]"
+    un-overflow-hidden
   >
-    <div
-      un-grid
-      un-grid-cols="[minmax(0,21rem)_minmax(0,1fr)]"
-      un-gap-x-20
-      un-max-lg:grid-cols-1
-      un-max-lg:gap-y-10
-    >
-      <header>
-        <p
-          class="kicker"
-          un-m-0
-          un-mb="[1.4rem]"
-          un-font-mono
-          un-text="[0.6875rem] muted"
-          un-tracking="[0.14em]"
-          un-uppercase
-        >
-          Index
-        </p>
-        <h1
-          class="display"
-          un-m-0
-          un-flex
-          un-items-start
-          un-gap="[0.1em]"
-          un-font-serif
-          un-font-normal
-          un-italic
-          un-text="[clamp(4.5rem,7.3vw,6.6rem)] ink"
-          un-leading="[0.78]"
-          un-tracking="[-0.02em]"
-        >
+    <div class="tag-scroll">
+      <header class="flex items-end justify-between gap-6 border-b border-line/45 pb-5">
+        <div class="flex items-center gap-3">
           <svg
-            class="hash"
+            class="block h-[2.05rem] w-[2.05rem] shrink-0 overflow-visible text-colored-ink"
             viewBox="0 0 24 24"
             aria-hidden="true"
-            un-block
-            un-shrink-0
-            un-w="[0.58em]"
-            un-h="[0.58em]"
-            un-mt="[0.02em]"
-            un-overflow-visible
-            un-text-colored-ink
           >
             <path
               :d="hashPath"
@@ -73,33 +38,19 @@ const hashPath = inkGlyphPath('tags.index', 'hash')
               stroke-linejoin="round"
             />
           </svg>
-          <span>tags</span>
-        </h1>
-        <p
-          un-m-0
-          un-mt="[1.7rem]"
-          un-font-mono
-          un-text="xs muted"
-          un-tracking="[0.04em]"
-          un-tabular-nums
-        >
+          <h1
+            class="m-0 font-serif text-[2.8rem] leading-[0.8] font-normal tracking-[-0.02em] text-ink italic"
+          >
+            tags
+          </h1>
+        </div>
+        <p class="m-0 mb-1 font-mono text-xs tracking-[0.04em] text-muted tabular-nums">
           {{ summaries.length }} tags · {{ taggedCount }} entries
-        </p>
-        <p
-          class="lede"
-          un-m-0
-          un-mt="[0.9rem]"
-          un-max-w="[16.5rem]"
-          un-font-serif
-          un-text="[0.95rem] ink/70"
-          un-leading-normal
-        >
-          Every tag filed across Essays, Manuscript, and Cabinet.
         </p>
       </header>
 
       <ol
-        class="tag-columns [column-count:2] [column-gap:3.25rem] max-md:[column-count:1]"
+        class="tag-cloud"
         un-m-0
         un-p-0
         un-list-none
@@ -110,22 +61,16 @@ const hashPath = inkGlyphPath('tags.index', 'hash')
         >
           <NuxtLink
             :to="tagPath(summary.tag)"
-            class="group/tag flex items-baseline justify-between gap-4 border-b border-line/55 py-[0.42rem] no-underline transition-colors duration-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
+            class="tag-word-link"
+            :style="{ '--tag-size': tagSize(summary.count) }"
           >
-            <span
-              class="tag-name font-serif text-[1.28rem] leading-[1.1] tracking-[0.005em] text-ink/90 transition-colors duration-200 group-hover/tag:text-colored-ink group-focus-visible/tag:text-colored-ink"
-            >
-              {{ summary.tag }}
-            </span>
-            <span
-              class="tag-count font-mono text-[0.6875rem] tracking-[0.04em] text-muted tabular-nums transition-colors duration-200 group-hover/tag:text-colored-ink group-focus-visible/tag:text-colored-ink"
-            >
-              {{ summary.count }}
-            </span>
+            <span class="tag-word">{{ summary.tag }}</span>
+            <span class="tag-count">{{ summary.count }}</span>
           </NuxtLink>
         </li>
       </ol>
     </div>
+
     <div
       class="tag-fade"
       aria-hidden="true"
@@ -135,11 +80,71 @@ const hashPath = inkGlyphPath('tags.index', 'hash')
 
 <style scoped>
 .tag-page {
-  scrollbar-width: none;
+  isolation: isolate;
 }
 
-.tag-page::-webkit-scrollbar {
+.tag-scroll {
+  position: absolute;
+  inset: calc(var(--site-chrome) + 1rem) 0 0;
+  padding: 1.25rem var(--gutter) calc(var(--site-footer) + 2rem);
+  overflow-y: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 1.25rem);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1.25rem);
+}
+
+.tag-scroll::-webkit-scrollbar {
   display: none;
+}
+
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1.3rem 1.35rem;
+  margin-top: 2.5rem;
+}
+
+.tag-word-link {
+  display: inline-flex;
+  align-items: flex-start;
+  font-size: min(var(--tag-size), 8.5rem, 10.5vw);
+  line-height: 0.9;
+  color: color-mix(in srgb, var(--ink) 86%, transparent);
+  text-decoration: none;
+  transition: color 200ms var(--ease-out);
+}
+
+.tag-word-link:focus-visible {
+  outline: 1px solid var(--colored-ink);
+  outline-offset: 4px;
+}
+
+.tag-word {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+.tag-count {
+  margin-top: 0.24rem;
+  margin-left: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  transition: color 200ms var(--ease-out);
+}
+
+.tag-word-link:hover,
+.tag-word-link:focus-visible,
+.tag-word-link:hover .tag-count,
+.tag-word-link:focus-visible .tag-count {
+  color: var(--colored-ink);
 }
 
 .tag-fade {
@@ -159,7 +164,7 @@ const hashPath = inkGlyphPath('tags.index', 'hash')
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tag-name,
+  .tag-word-link,
   .tag-count {
     transition: none;
   }

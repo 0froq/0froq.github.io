@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { LayerEntry } from '~/utils/issueList'
 import type { TaggedEntry } from '~/utils/tags'
 import { inkGlyphPath } from '~/utils/inkDraw'
 
@@ -19,6 +20,16 @@ const sectionCounts = computed(() =>
     }))
     .filter(section => section.count > 0),
 )
+
+const titleSize = computed(() => {
+  const fit = 17.5 / (0.5 * props.tag.length + 0.68)
+  return `min(${Math.min(5.4, fit).toFixed(2)}rem, 13vw)`
+})
+
+function excerptOf(entry: LayerEntry) {
+  const raw = entry.description?.trim() || entry.slip?.trim() || ''
+  return raw.replace(/\s+/g, ' ').trim()
+}
 </script>
 
 <template>
@@ -26,52 +37,35 @@ const sectionCounts = computed(() =>
     class="tag-page"
     un-relative
     un-h-dvh
-    un-overflow-y-auto
-    un-px="[var(--gutter)]"
-    un-pt="[calc(var(--site-chrome)+2.25rem)]"
-    un-pb="[calc(var(--site-footer)+2.5rem)]"
+    un-overflow-hidden
   >
-    <div un-max-w-176>
-      <NuxtLink
-        to="/tags"
-        class="group/back mb-[1.45rem] inline-flex items-center gap-[0.45rem] font-serif text-base italic leading-none text-muted no-underline transition-colors duration-150 hover:text-colored-ink focus-visible:text-colored-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
+    <div class="tag-scroll">
+      <div
+        class="detail-layout grid grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)] gap-x-20 gap-y-10 max-lg:grid-cols-1"
       >
-        <InkArrow
-          class="transition-transform duration-200 group-hover/back:-translate-x-[0.16em] group-focus-visible/back:-translate-x-[0.16em]"
-          seed="tags-back"
-          dir="left"
-          label=""
-          aria-hidden="true"
-        />
-        <span>tags</span>
-      </NuxtLink>
+        <aside class="detail-side self-start lg:sticky lg:top-[1.25rem]">
+          <NuxtLink
+            to="/tags"
+            class="group/back mb-8 inline-flex items-center gap-[0.45rem] font-serif text-base leading-none text-muted italic no-underline transition-colors duration-150 hover:text-colored-ink focus-visible:text-colored-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
+          >
+            <InkArrow
+              class="transition-transform duration-200 group-hover/back:-translate-x-[0.16em] group-focus-visible/back:-translate-x-[0.16em]"
+              seed="tags-back"
+              dir="left"
+              label=""
+              aria-hidden="true"
+            />
+            <span>tags</span>
+          </NuxtLink>
 
-      <header class="detail-head mb-[0.65rem] border-b border-line/55 pb-[1.9rem]">
-        <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <h1
-            class="display"
-            un-m-0
-            un-flex
-            un-items-start
-            un-gap="[0.1em]"
-            un-font-serif
-            un-font-normal
-            un-italic
-            un-text="[clamp(4rem,6.4vw,5.9rem)] ink"
-            un-leading="[0.78]"
-            un-tracking="[-0.02em]"
+            class="detail-display m-0 flex items-start gap-[0.1em] font-serif font-normal leading-[0.78] tracking-[-0.02em] text-ink italic"
+            :style="{ fontSize: titleSize }"
           >
             <svg
-              class="hash"
+              class="hash mt-[0.02em] block h-[0.58em] w-[0.58em] shrink-0 overflow-visible text-colored-ink"
               viewBox="0 0 24 24"
               aria-hidden="true"
-              un-block
-              un-shrink-0
-              un-w="[0.58em]"
-              un-h="[0.58em]"
-              un-mt="[0.02em]"
-              un-overflow-visible
-              un-text-colored-ink
             >
               <path
                 :d="hashPath"
@@ -82,57 +76,60 @@ const sectionCounts = computed(() =>
                 stroke-linejoin="round"
               />
             </svg>
-            <span>{{ tag }}</span>
+            <span class="break-words">{{ tag }}</span>
           </h1>
-          <p
-            class="detail-meta"
-            un-m-0
-            un-mb="[0.55rem]"
-            un-font-mono
-            un-text="xs muted"
-            un-tracking="[0.04em]"
-            un-tabular-nums
+
+          <p class="mt-7 mb-0 font-mono text-xs tracking-[0.04em] text-muted tabular-nums">
+            {{ entries.length }} entries
+          </p>
+          <dl
+            class="mt-2.5 mb-0 grid w-fit grid-cols-[auto_auto] gap-x-5 gap-y-1 font-mono text-xs tracking-[0.04em] text-muted tabular-nums"
           >
-            {{ entries.length }} entries<template
+            <template
               v-for="section in sectionCounts"
               :key="section.slug"
             >
-              · {{ section.slug }} {{ section.count }}</template
-            >
-          </p>
-        </div>
-      </header>
+              <dt class="m-0">{{ section.slug }}</dt>
+              <dd class="m-0 text-right">{{ section.count }}</dd>
+            </template>
+          </dl>
+        </aside>
 
-      <ol
-        class="entries"
-        un-m-0
-        un-p-0
-        un-list-none
-      >
-        <li
-          v-for="item in entries"
-          :key="item.entry.path"
-        >
-          <NuxtLink
-            :to="item.entry.path"
-            class="group/entry grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-8 py-[0.82rem] no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
-            @click="remember(route.fullPath)"
+        <ol class="entries m-0 min-w-0 list-none p-0">
+          <li
+            v-for="item in entries"
+            :key="item.entry.path"
           >
-            <span
-              class="entry-title font-serif text-[1.45rem] leading-[1.15] tracking-[-0.01em] text-ink/90 transition-colors duration-200 group-hover/entry:text-colored-ink group-focus-visible/entry:text-colored-ink"
+            <NuxtLink
+              :to="item.entry.path"
+              class="group/entry grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-8 py-3.5 no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2 max-md:grid-cols-1"
+              @click="remember(route.fullPath)"
             >
-              {{ item.entry.title }}
-            </span>
-            <span
-              class="entry-meta font-mono text-[0.6875rem] tracking-[0.04em] text-muted tabular-nums whitespace-nowrap"
-            >
-              <span class="entry-room uppercase tracking-[0.09em]">{{ item.label }}</span
-              ><template v-if="item.entry.created"> · {{ issueDate(item.entry.created) }}</template>
-            </span>
-          </NuxtLink>
-        </li>
-      </ol>
+              <span
+                class="col-start-1 row-start-1 min-w-0 font-serif text-[1.45rem] leading-[1.15] tracking-[-0.01em] text-ink/90 transition-colors duration-200 group-hover/entry:text-colored-ink group-focus-visible/entry:text-colored-ink"
+              >
+                {{ item.entry.title }}
+              </span>
+              <span
+                class="col-start-2 row-start-1 justify-self-end font-mono text-[0.6875rem] tracking-[0.04em] text-muted tabular-nums whitespace-nowrap max-md:col-start-1 max-md:row-start-2 max-md:mt-1 max-md:justify-self-start"
+              >
+                <span class="uppercase tracking-[0.09em]">{{ item.label }}</span
+                ><template v-if="item.entry.created">
+                  · {{ issueDate(item.entry.created) }}</template
+                >
+              </span>
+              <span
+                v-if="excerptOf(item.entry)"
+                class="col-span-2 row-start-2 mt-1.5 block truncate font-serif text-[0.95rem] leading-relaxed text-muted/85 max-md:col-span-1 max-md:row-start-3 max-md:mt-1"
+              >
+                {{ excerptOf(item.entry) }}
+              </span>
+            </NuxtLink>
+          </li>
+        </ol>
+      </div>
     </div>
+
     <div
       class="tag-fade"
       aria-hidden="true"
@@ -142,10 +139,20 @@ const sectionCounts = computed(() =>
 
 <style scoped>
 .tag-page {
-  scrollbar-width: none;
+  isolation: isolate;
 }
 
-.tag-page::-webkit-scrollbar {
+.tag-scroll {
+  position: absolute;
+  inset: calc(var(--site-chrome) + 1rem) 0 0;
+  padding: 1.25rem var(--gutter) calc(var(--site-footer) + 2rem);
+  overflow-y: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 1.25rem);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1.25rem);
+}
+
+.tag-scroll::-webkit-scrollbar {
   display: none;
 }
 
@@ -166,7 +173,7 @@ const sectionCounts = computed(() =>
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .entry-title {
+  .detail-display {
     transition: none;
   }
 }
