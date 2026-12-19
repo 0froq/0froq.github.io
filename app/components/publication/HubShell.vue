@@ -91,7 +91,7 @@ providePublicationPeek()
 
 <style scoped>
 .hub-shell {
-  --hub-pad-top: var(--site-chrome);
+  --hub-pad-top: calc(var(--site-chrome) + 1rem);
   --hub-pad-bottom: var(--site-footer);
   --hub-body-pad-top: 2.75rem;
   --track-fade-bottom: calc(var(--hub-pad-bottom) + 3.5rem);
