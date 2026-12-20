@@ -9,6 +9,25 @@ const summaries = computed(() => buildTagSummaries(props.items))
 const taggedCount = computed(() => props.items.filter(item => item.tags?.length).length)
 const hashPath = inkGlyphPath('tags.index', 'hash')
 
+const cloudTags = computed(() => {
+  const list = [...summaries.value]
+  let state = 0x6d2b79f5
+  const next = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) | 0
+    return (state >>> 0) / 4294967296
+  }
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(next() * (i + 1))
+    const item = list[i]
+    const other = list[j]
+    if (item && other) {
+      list[i] = other
+      list[j] = item
+    }
+  }
+  return list
+})
+
 function tagSize(count: number) {
   return `${(1.18 + Math.sqrt(count) * 1.08).toFixed(2)}rem`
 }
@@ -56,7 +75,7 @@ function tagSize(count: number) {
         un-list-none
       >
         <li
-          v-for="summary in summaries"
+          v-for="summary in cloudTags"
           :key="summary.tag"
         >
           <NuxtLink
@@ -85,7 +104,7 @@ function tagSize(count: number) {
 
 .tag-scroll {
   position: absolute;
-  inset: calc(var(--site-chrome) + 1rem) 0 0;
+  inset: calc(var(--site-chrome) + 1.5rem) 0 0;
   padding: 1.25rem var(--gutter) calc(var(--site-footer) + 2rem);
   overflow-y: auto;
   scrollbar-width: none;
@@ -101,8 +120,9 @@ function tagSize(count: number) {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 1.3rem 1.35rem;
-  margin-top: 2.5rem;
+  justify-content: center;
+  gap: 1.15rem 1.4rem;
+  margin-top: 2.75rem;
 }
 
 .tag-word-link {
