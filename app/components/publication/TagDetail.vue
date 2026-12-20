@@ -144,7 +144,7 @@ function excerptOf(entry: LayerEntry) {
 
 .tag-scroll {
   position: absolute;
-  inset: calc(var(--site-chrome) + 1rem) 0 0;
+  inset: calc(var(--site-chrome) + 1.5rem) 0 0;
   padding: 1.25rem var(--gutter) calc(var(--site-footer) + 2rem);
   overflow-y: auto;
   scrollbar-width: none;

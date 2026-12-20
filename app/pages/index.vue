@@ -114,8 +114,7 @@ routes.push({
         un-items-stretch
         un-justify-start
         un-gap="[clamp(1.25rem,3.5vh,2.75rem)] max-md:6"
-        un-pl="[clamp(1.5rem,8vw,7.5rem)] max-md:8"
-        un-pr="[clamp(1.5rem,6vw,6rem)] max-md:8"
+        un-px="[var(--gutter)] max-md:8"
       >
         <h1
           un-m-0
