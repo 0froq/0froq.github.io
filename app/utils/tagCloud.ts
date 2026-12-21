@@ -62,11 +62,31 @@ function fontSizeFor(count: number, scale: number) {
   return (18.9 + Math.sqrt(count) * 17.3) * scale
 }
 
+function createRng(seed: number) {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
 function pack(tags: TagCloudInput[], scale: number): TagCloudPlacement[] | null {
+  const rng = createRng(0x9e3779b9)
   const placements: TagCloudPlacement[] = []
   const boxes: { x: number; y: number; width: number; height: number }[] = []
+  const fits = (x: number, y: number, width: number, height: number) => {
+    if (Math.hypot(Math.abs(x) + width / 2, Math.abs(y) + height / 2) > TAG_CLOUD_RADIUS)
+      return false
+    return !boxes.some(
+      box =>
+        Math.abs(x - box.x) < (width + box.width) / 2 &&
+        Math.abs(y - box.y) < (height + box.height) / 2,
+    )
+  }
 
-  for (const { tag, count } of tags) {
+  for (const [index, { tag, count }] of tags.entries()) {
     const fontSize = fontSizeFor(count, scale)
     const word = wordWidth(tag, fontSize)
     const countText = String(count)
@@ -77,19 +97,35 @@ function pack(tags: TagCloudInput[], scale: number): TagCloudPlacement[] | null 
     const height = innerHeight + PAD_Y * 2
 
     let spot: { x: number; y: number } | null = null
-    for (let step = 0; step < 60_000; step += 1) {
-      const radius = 2.2 * Math.sqrt(step)
-      if (radius > TAG_CLOUD_RADIUS) break
-      const angle = step * GOLDEN_ANGLE
-      const x = radius * Math.cos(angle)
-      const y = radius * Math.sin(angle)
-      if (Math.hypot(Math.abs(x) + width / 2, Math.abs(y) + height / 2) > TAG_CLOUD_RADIUS) continue
-      const overlaps = boxes.some(
-        box =>
-          Math.abs(x - box.x) < (width + box.width) / 2 &&
-          Math.abs(y - box.y) < (height + box.height) / 2,
-      )
-      if (!overlaps) {
+    if (index === 0) {
+      const x = (rng() - 0.5) * 44
+      const y = (rng() - 0.5) * 44
+      if (fits(x, y, width, height)) spot = { x, y }
+    }
+
+    if (!spot) {
+      const progress = index / Math.max(1, tags.length - 1)
+      const limit = Math.min(1, 0.38 + progress * 0.8)
+      for (let attempt = 0; attempt < 4000; attempt += 1) {
+        const angle = rng() * Math.PI * 2
+        const radius = Math.sqrt(rng()) * TAG_CLOUD_RADIUS * limit
+        const x = radius * Math.cos(angle)
+        const y = radius * Math.sin(angle)
+        if (!fits(x, y, width, height)) continue
+        spot = { x, y }
+        break
+      }
+    }
+
+    if (!spot) {
+      const phase = rng() * Math.PI * 2
+      for (let step = 0; step < 60_000; step += 1) {
+        const radius = 2.2 * Math.sqrt(step)
+        if (radius > TAG_CLOUD_RADIUS) break
+        const angle = phase + step * GOLDEN_ANGLE
+        const x = radius * Math.cos(angle)
+        const y = radius * Math.sin(angle)
+        if (!fits(x, y, width, height)) continue
         spot = { x, y }
         break
       }
