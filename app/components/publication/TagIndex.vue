@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { TAG_CLOUD_CANVAS, tagCloudMotion } from '~/utils/tagCloud'
+import {
+  TAG_CLOUD_CANVAS,
+  clampTagCloudOffset,
+  tagCloudMotion,
+  tagDragLimit,
+} from '~/utils/tagCloud'
 import { inkGlyphPath } from '~/utils/inkDraw'
 
 const props = defineProps<{
@@ -11,8 +16,24 @@ const taggedCount = computed(() => props.items.filter(item => item.tags?.length)
 const placements = computed(() => layoutTagCloud(summaries.value))
 const hashPath = inkGlyphPath('tags.index', 'hash')
 
+const cloudRef = ref<HTMLElement | null>(null)
+const offsets = ref<Record<string, { x: number; y: number }>>({})
+const draggingTag = ref<string | null>(null)
+let drag: {
+  tag: string
+  pointerId: number
+  startX: number
+  startY: number
+  originX: number
+  originY: number
+  moved: boolean
+  target: HTMLElement
+} | null = null
+let suppressClick = false
+
 function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number }, index: number) {
   const motion = tagCloudMotion(item.tag)
+  const offset = offsets.value[item.tag]
   return {
     'left': `${(((item.x + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * 100).toFixed(3)}%`,
     'top': `${(((item.y + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * 100).toFixed(3)}%`,
@@ -23,7 +44,61 @@ function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number 
     '--drift-duration': `${motion.duration.toFixed(1)}s`,
     '--drift-delay': `${motion.delay.toFixed(1)}s`,
     '--enter-delay': `${index * 24}ms`,
+    '--drag-x': `${(offset?.x ?? 0).toFixed(1)}px`,
+    '--drag-y': `${(offset?.y ?? 0).toFixed(1)}px`,
   }
+}
+
+function startDrag(event: PointerEvent, tag: string) {
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  if (!event.isPrimary) return
+  const target = event.currentTarget as HTMLElement
+  const offset = offsets.value[tag] ?? { x: 0, y: 0 }
+  target.setPointerCapture(event.pointerId)
+  drag = {
+    tag,
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    originX: offset.x,
+    originY: offset.y,
+    moved: false,
+    target,
+  }
+  draggingTag.value = tag
+}
+
+function moveDrag(event: PointerEvent) {
+  if (!drag || event.pointerId !== drag.pointerId) return
+  const dx = event.clientX - drag.startX
+  const dy = event.clientY - drag.startY
+  if (Math.hypot(dx, dy) > 4) drag.moved = true
+  const limit = tagDragLimit(cloudRef.value?.clientWidth ?? 512)
+  const next = clampTagCloudOffset(drag.originX + dx, drag.originY + dy, limit)
+  offsets.value = { ...offsets.value, [drag.tag]: next }
+  if (drag.moved) event.preventDefault()
+}
+
+function endDrag(event: PointerEvent) {
+  if (!drag || event.pointerId !== drag.pointerId) return
+  const current = drag
+  if (current.target.hasPointerCapture(event.pointerId))
+    current.target.releasePointerCapture(event.pointerId)
+  if (current.moved) {
+    suppressClick = true
+    window.setTimeout(() => {
+      suppressClick = false
+    }, 60)
+  }
+  drag = null
+  draggingTag.value = null
+}
+
+function onClickCapture(event: MouseEvent) {
+  if (!suppressClick) return
+  suppressClick = false
+  event.preventDefault()
+  event.stopPropagation()
 }
 </script>
 
@@ -62,16 +137,26 @@ function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number 
         </p>
       </header>
 
-      <ul class="tag-cloud">
+      <ul
+        ref="cloudRef"
+        class="tag-cloud"
+      >
         <li
           v-for="(item, index) in placements"
           :key="item.tag"
           class="tag-cloud-item"
+          :class="{ 'is-dragging': draggingTag === item.tag }"
           :style="cloudStyle(item, index)"
+          @click.capture="onClickCapture"
         >
           <NuxtLink
             :to="tagPath(item.tag)"
             class="tag-word-link"
+            draggable="false"
+            @pointerdown="startDrag($event, item.tag)"
+            @pointermove="moveDrag"
+            @pointerup="endDrag"
+            @pointercancel="endDrag"
           >
             <span class="tag-word">{{ item.tag }}</span>
             <span class="tag-count">{{ item.count }}</span>
@@ -120,9 +205,14 @@ function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number 
   position: absolute;
   margin: 0;
   transform: translate(-50%, -50%);
+  translate: var(--drag-x, 0px) var(--drag-y, 0px);
   white-space: nowrap;
   animation: tag-cloud-enter 620ms var(--ease-out) both;
   animation-delay: var(--enter-delay, 0ms);
+}
+
+.tag-cloud-item.is-dragging {
+  z-index: 5;
 }
 
 .tag-word-link {
@@ -131,6 +221,10 @@ function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number 
   line-height: 0.88;
   color: color-mix(in srgb, var(--ink) 86%, transparent);
   text-decoration: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-drag: none;
   animation: tag-cloud-drift var(--drift-duration, 9s) ease-in-out var(--drift-delay, 0s) infinite
     alternate;
   transition:
@@ -143,6 +237,12 @@ function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number 
 .tag-word-link:focus-visible {
   animation-play-state: paused;
   scale: 1.03;
+}
+
+.tag-cloud-item.is-dragging .tag-word-link {
+  animation-play-state: paused;
+  cursor: grabbing;
+  scale: 1.04;
 }
 
 @keyframes tag-cloud-enter {

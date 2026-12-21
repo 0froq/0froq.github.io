@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { layoutTagCloud, tagCloudMotion } from '../app/utils/tagCloud'
+import {
+  clampTagCloudOffset,
+  layoutTagCloud,
+  tagCloudMotion,
+  tagDragLimit,
+} from '../app/utils/tagCloud'
 
 const sample = [
   { tag: 'life', count: 30 },
@@ -63,5 +68,21 @@ describe('tag cloud motion', () => {
     expect(a.duration).toBeGreaterThanOrEqual(7.5)
     expect(a.duration).toBeLessThanOrEqual(13)
     expect(a.delay).toBeLessThanOrEqual(0)
+  })
+})
+
+describe('tag drag helpers', () => {
+  it('clamps the offset to a circle', () => {
+    expect(clampTagCloudOffset(3, 4, 10)).toEqual({ x: 3, y: 4 })
+    const clamped = clampTagCloudOffset(30, 40, 10)
+    expect(Math.hypot(clamped.x, clamped.y)).toBeCloseTo(10)
+    expect(clamped).toEqual({ x: 6, y: 8 })
+  })
+
+  it('keeps the drag radius small across stage widths', () => {
+    expect(tagDragLimit(342)).toBeCloseTo(18.81)
+    expect(tagDragLimit(512)).toBeCloseTo(28.16)
+    expect(tagDragLimit(2000)).toBe(36)
+    expect(tagDragLimit(100)).toBe(16)
   })
 })
