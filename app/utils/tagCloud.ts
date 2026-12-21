@@ -147,17 +147,6 @@ function pack(tags: TagCloudInput[], scale: number): TagCloudPlacement[] | null 
   return placements
 }
 
-export function tagDragLimit(stageWidth: number) {
-  return Math.max(16, Math.min(36, stageWidth * 0.055))
-}
-
-export function clampTagCloudOffset(x: number, y: number, limit: number) {
-  const length = Math.hypot(x, y)
-  if (length <= limit || length === 0) return { x, y }
-  const ratio = limit / length
-  return { x: x * ratio, y: y * ratio }
-}
-
 export interface TagCloudMotion {
   /** Drift amplitudes in container-width units (cqw). */
   x: number
