@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TAG_CLOUD_CANVAS } from '~/utils/tagCloud'
 import { inkGlyphPath } from '~/utils/inkDraw'
 
 const props = defineProps<{
@@ -7,29 +8,15 @@ const props = defineProps<{
 
 const summaries = computed(() => buildTagSummaries(props.items))
 const taggedCount = computed(() => props.items.filter(item => item.tags?.length).length)
+const placements = computed(() => layoutTagCloud(summaries.value))
 const hashPath = inkGlyphPath('tags.index', 'hash')
 
-const cloudTags = computed(() => {
-  const list = [...summaries.value]
-  let state = 0x6d2b79f5
-  const next = () => {
-    state = (Math.imul(state, 1664525) + 1013904223) | 0
-    return (state >>> 0) / 4294967296
+function cloudStyle(item: { x: number; y: number; fontSize: number }) {
+  return {
+    left: `${(((item.x + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * 100).toFixed(3)}%`,
+    top: `${(((item.y + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * 100).toFixed(3)}%`,
+    fontSize: `${(item.fontSize * 0.125).toFixed(3)}cqw`,
   }
-  for (let i = list.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(next() * (i + 1))
-    const item = list[i]
-    const other = list[j]
-    if (item && other) {
-      list[i] = other
-      list[j] = item
-    }
-  }
-  return list
-})
-
-function tagSize(count: number) {
-  return `${(1.18 + Math.sqrt(count) * 1.08).toFixed(2)}rem`
 }
 </script>
 
@@ -68,26 +55,22 @@ function tagSize(count: number) {
         </p>
       </header>
 
-      <ol
-        class="tag-cloud"
-        un-m-0
-        un-p-0
-        un-list-none
-      >
+      <ul class="tag-cloud">
         <li
-          v-for="summary in cloudTags"
-          :key="summary.tag"
+          v-for="item in placements"
+          :key="item.tag"
+          class="tag-cloud-item"
+          :style="cloudStyle(item)"
         >
           <NuxtLink
-            :to="tagPath(summary.tag)"
+            :to="tagPath(item.tag)"
             class="tag-word-link"
-            :style="{ '--tag-size': tagSize(summary.count) }"
           >
-            <span class="tag-word">{{ summary.tag }}</span>
-            <span class="tag-count">{{ summary.count }}</span>
+            <span class="tag-word">{{ item.tag }}</span>
+            <span class="tag-count">{{ item.count }}</span>
           </NuxtLink>
         </li>
-      </ol>
+      </ul>
     </div>
 
     <div
@@ -117,19 +100,26 @@ function tagSize(count: number) {
 }
 
 .tag-cloud {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: center;
-  gap: 1.15rem 1.4rem;
-  margin-top: 2.75rem;
+  position: relative;
+  width: min(100%, 35rem, calc(100dvh - 18rem));
+  aspect-ratio: 1;
+  margin: 1.75rem auto 0;
+  padding: 0;
+  list-style: none;
+  container-type: inline-size;
+}
+
+.tag-cloud-item {
+  position: absolute;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
 }
 
 .tag-word-link {
   display: inline-flex;
   align-items: flex-start;
-  font-size: min(var(--tag-size), 8.5rem, 10.5vw);
-  line-height: 0.9;
+  line-height: 0.88;
   color: color-mix(in srgb, var(--ink) 86%, transparent);
   text-decoration: none;
   transition: color 200ms var(--ease-out);
@@ -149,9 +139,9 @@ function tagSize(count: number) {
 
 .tag-count {
   margin-top: 0.24rem;
-  margin-left: 0.3rem;
+  margin-left: 0.25rem;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: clamp(9.5px, 2.05cqw, 11px);
   font-style: normal;
   font-variant-numeric: tabular-nums;
   line-height: 1;
