@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layoutTagCloud } from '../app/utils/tagCloud'
+import { layoutTagCloud, tagCloudMotion } from '../app/utils/tagCloud'
 
 const sample = [
   { tag: 'life', count: 30 },
@@ -46,5 +46,22 @@ describe('tag cloud layout', () => {
 
   it('returns nothing for an empty list', () => {
     expect(layoutTagCloud([])).toEqual([])
+  })
+})
+
+describe('tag cloud motion', () => {
+  it('is deterministic and stays subtle', () => {
+    const a = tagCloudMotion('life')
+    const b = tagCloudMotion('life')
+    expect(a).toEqual(b)
+    expect(a.x).toBeGreaterThanOrEqual(0.24)
+    expect(a.x).toBeLessThanOrEqual(0.52)
+    expect(a.y).toBeGreaterThanOrEqual(0.18)
+    expect(a.y).toBeLessThanOrEqual(0.4)
+    expect(a.rotate).toBeGreaterThanOrEqual(0.18)
+    expect(a.rotate).toBeLessThanOrEqual(0.46)
+    expect(a.duration).toBeGreaterThanOrEqual(7.5)
+    expect(a.duration).toBeLessThanOrEqual(13)
+    expect(a.delay).toBeLessThanOrEqual(0)
   })
 })

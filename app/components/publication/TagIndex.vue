@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { TAG_CLOUD_CANVAS } from '~/utils/tagCloud'
+import { TAG_CLOUD_CANVAS, tagCloudMotion } from '~/utils/tagCloud'
 import { inkGlyphPath } from '~/utils/inkDraw'
 
 const props = defineProps<{
@@ -11,11 +11,18 @@ const taggedCount = computed(() => props.items.filter(item => item.tags?.length)
 const placements = computed(() => layoutTagCloud(summaries.value))
 const hashPath = inkGlyphPath('tags.index', 'hash')
 
-function cloudStyle(item: { x: number; y: number; fontSize: number }) {
+function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number }, index: number) {
+  const motion = tagCloudMotion(item.tag)
   return {
-    left: `${(((item.x + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * 100).toFixed(3)}%`,
-    top: `${(((item.y + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * 100).toFixed(3)}%`,
-    fontSize: `${(item.fontSize * 0.125).toFixed(3)}cqw`,
+    'left': `${(((item.x + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * 100).toFixed(3)}%`,
+    'top': `${(((item.y + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * 100).toFixed(3)}%`,
+    'fontSize': `${(item.fontSize * 0.125).toFixed(3)}cqw`,
+    '--drift-x': `${motion.x.toFixed(2)}cqw`,
+    '--drift-y': `${motion.y.toFixed(2)}cqw`,
+    '--drift-r': `${motion.rotate.toFixed(2)}deg`,
+    '--drift-duration': `${motion.duration.toFixed(1)}s`,
+    '--drift-delay': `${motion.delay.toFixed(1)}s`,
+    '--enter-delay': `${index * 24}ms`,
   }
 }
 </script>
@@ -57,10 +64,10 @@ function cloudStyle(item: { x: number; y: number; fontSize: number }) {
 
       <ul class="tag-cloud">
         <li
-          v-for="item in placements"
+          v-for="(item, index) in placements"
           :key="item.tag"
           class="tag-cloud-item"
-          :style="cloudStyle(item)"
+          :style="cloudStyle(item, index)"
         >
           <NuxtLink
             :to="tagPath(item.tag)"
@@ -114,6 +121,8 @@ function cloudStyle(item: { x: number; y: number; fontSize: number }) {
   margin: 0;
   transform: translate(-50%, -50%);
   white-space: nowrap;
+  animation: tag-cloud-enter 620ms var(--ease-out) both;
+  animation-delay: var(--enter-delay, 0ms);
 }
 
 .tag-word-link {
@@ -122,7 +131,39 @@ function cloudStyle(item: { x: number; y: number; fontSize: number }) {
   line-height: 0.88;
   color: color-mix(in srgb, var(--ink) 86%, transparent);
   text-decoration: none;
-  transition: color 200ms var(--ease-out);
+  animation: tag-cloud-drift var(--drift-duration, 9s) ease-in-out var(--drift-delay, 0s) infinite
+    alternate;
+  transition:
+    color 200ms var(--ease-out),
+    scale 220ms var(--ease-out);
+  will-change: transform;
+}
+
+.tag-word-link:hover,
+.tag-word-link:focus-visible {
+  animation-play-state: paused;
+  scale: 1.03;
+}
+
+@keyframes tag-cloud-enter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes tag-cloud-drift {
+  from {
+    transform: translate3d(calc(var(--drift-x) * -1), calc(var(--drift-y) * -1), 0)
+      rotate(calc(var(--drift-r) * -1));
+  }
+  to {
+    transform: translate3d(var(--drift-x), var(--drift-y), 0) rotate(var(--drift-r));
+  }
 }
 
 .tag-word-link:focus-visible {
@@ -174,8 +215,9 @@ function cloudStyle(item: { x: number; y: number; fontSize: number }) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tag-word-link,
-  .tag-count {
+  .tag-cloud-item,
+  .tag-word-link {
+    animation: none;
     transition: none;
   }
 }

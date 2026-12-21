@@ -147,6 +147,36 @@ function pack(tags: TagCloudInput[], scale: number): TagCloudPlacement[] | null 
   return placements
 }
 
+export interface TagCloudMotion {
+  /** Drift amplitudes in container-width units (cqw). */
+  x: number
+  y: number
+  rotate: number
+  duration: number
+  delay: number
+}
+
+function tagSeed(tag: string) {
+  let hash = 2166136261
+  for (let i = 0; i < tag.length; i += 1) {
+    hash ^= tag.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return hash >>> 0
+}
+
+export function tagCloudMotion(tag: string): TagCloudMotion {
+  const rng = createRng(tagSeed(tag) ^ 0x9e3779b9)
+  const duration = 7.5 + rng() * 5.5
+  return {
+    x: 0.24 + rng() * 0.28,
+    y: 0.18 + rng() * 0.22,
+    rotate: 0.18 + rng() * 0.28,
+    duration,
+    delay: -rng() * duration,
+  }
+}
+
 export function layoutTagCloud(tags: TagCloudInput[]): TagCloudPlacement[] {
   const ordered = [...tags].sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
   for (let scale = 0.98; scale >= 0.5; scale -= 0.02) {
