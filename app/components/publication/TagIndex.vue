@@ -2,9 +2,6 @@
 import {
   TAG_CLOUD_CANVAS,
   clampTagCloudOffset,
-  tagAttraction,
-  tagAttractPull,
-  tagAttractRange,
   tagCloudMotion,
   tagDragLimit,
 } from '~/utils/tagCloud'
@@ -21,7 +18,6 @@ const hashPath = inkGlyphPath('tags.index', 'hash')
 
 const cloudRef = ref<HTMLElement | null>(null)
 const offsets = ref<Record<string, { x: number; y: number }>>({})
-const pulls = ref<Record<string, { x: number; y: number }>>({})
 const draggingTag = ref<string | null>(null)
 
 interface DragItem {
@@ -50,7 +46,6 @@ let suppressClick = false
 function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number }, index: number) {
   const motion = tagCloudMotion(item.tag)
   const offset = offsets.value[item.tag]
-  const pull = pulls.value[item.tag]
   return {
     'left': `${(((item.x + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * 100).toFixed(3)}%`,
     'top': `${(((item.y + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * 100).toFixed(3)}%`,
@@ -61,8 +56,8 @@ function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number 
     '--drift-duration': `${motion.duration.toFixed(1)}s`,
     '--drift-delay': `${motion.delay.toFixed(1)}s`,
     '--enter-delay': `${index * 24}ms`,
-    '--drag-x': `${((offset?.x ?? 0) + (pull?.x ?? 0)).toFixed(1)}px`,
-    '--drag-y': `${((offset?.y ?? 0) + (pull?.y ?? 0)).toFixed(1)}px`,
+    '--drag-x': `${(offset?.x ?? 0).toFixed(1)}px`,
+    '--drag-y': `${(offset?.y ?? 0).toFixed(1)}px`,
   }
 }
 
@@ -97,7 +92,6 @@ function startDrag(event: PointerEvent, tag: string) {
     self,
   }
   draggingTag.value = tag
-  pulls.value = {}
 }
 
 function collideDrag(rawX: number, rawY: number, current: NonNullable<typeof drag>) {
@@ -107,9 +101,8 @@ function collideDrag(rawX: number, rawY: number, current: NonNullable<typeof dra
     let hit = false
     for (const other of current.items) {
       if (other.tag === current.tag) continue
-      const rest = offsets.value[other.tag] ?? { x: 0, y: 0 }
-      const dx = current.self.x + offset.x - (other.x + rest.x)
-      const dy = current.self.y + offset.y - (other.y + rest.y)
+      const dx = current.self.x + offset.x - other.x
+      const dy = current.self.y + offset.y - other.y
       const overlapX = (current.self.width + other.width) / 2 - Math.abs(dx)
       const overlapY = (current.self.height + other.height) / 2 - Math.abs(dy)
       if (overlapX <= 0 || overlapY <= 0) continue
@@ -129,29 +122,9 @@ function moveDrag(event: PointerEvent) {
   const dx = event.clientX - drag.startX
   const dy = event.clientY - drag.startY
   if (Math.hypot(dx, dy) > 4) drag.moved = true
-  const next = collideDrag(dx, dy, drag)
-  offsets.value = { ...offsets.value, [drag.tag]: next }
-
-  const centerX = drag.self.x + next.x
-  const centerY = drag.self.y + next.y
-  const range = tagAttractRange(drag.stageWidth)
-  const maxPull = tagAttractPull(drag.stageWidth)
-  const nextPulls: Record<string, { x: number; y: number }> = {}
-  for (const other of drag.items) {
-    if (other.tag === drag.tag) continue
-    const rest = offsets.value[other.tag] ?? { x: 0, y: 0 }
-    const pull = tagAttraction(
-      centerX - (other.x + rest.x),
-      centerY - (other.y + rest.y),
-      (drag.self.width + other.width) / 2,
-      (drag.self.height + other.height) / 2,
-      range,
-      maxPull,
-    )
-    if (pull.x || pull.y) nextPulls[other.tag] = pull
-  }
-  pulls.value = nextPulls
-  if (drag.moved) event.preventDefault()
+  if (!drag.moved) return
+  offsets.value = { ...offsets.value, [drag.tag]: collideDrag(dx, dy, drag) }
+  event.preventDefault()
 }
 
 function endDrag(event: PointerEvent) {
@@ -164,10 +137,10 @@ function endDrag(event: PointerEvent) {
     window.setTimeout(() => {
       suppressClick = false
     }, 60)
+    offsets.value = { ...offsets.value, [current.tag]: { x: 0, y: 0 } }
   }
   drag = null
   draggingTag.value = null
-  pulls.value = {}
 }
 
 function onClickCapture(event: MouseEvent) {
@@ -284,7 +257,7 @@ function onClickCapture(event: MouseEvent) {
   translate: var(--drag-x, 0px) var(--drag-y, 0px);
   white-space: nowrap;
   animation: tag-cloud-enter 620ms var(--ease-out) both;
-  transition: translate 260ms var(--ease-out);
+  transition: translate 520ms cubic-bezier(0.22, 1.45, 0.36, 1);
   animation-delay: var(--enter-delay, 0ms);
 }
 
