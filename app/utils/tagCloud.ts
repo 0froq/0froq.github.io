@@ -158,6 +158,38 @@ export function clampTagCloudOffset(x: number, y: number, limit: number) {
   return { x: x * ratio, y: y * ratio }
 }
 
+export function tagAttractRange(stageWidth: number) {
+  return Math.max(110, Math.min(220, stageWidth * 0.34))
+}
+
+export function tagAttractPull(stageWidth: number) {
+  return Math.max(10, Math.min(22, stageWidth * 0.04))
+}
+
+/** Pull vector for a neighbour box towards a dragged box. */
+export function tagAttraction(
+  dx: number,
+  dy: number,
+  halfWidth: number,
+  halfHeight: number,
+  range: number,
+  maxPull: number,
+) {
+  const distance = Math.hypot(dx, dy)
+  if (distance === 0 || distance > range) return { x: 0, y: 0 }
+  const ux = dx / distance
+  const uy = dy / distance
+  const ax = Math.abs(ux)
+  const ay = Math.abs(uy)
+  const contact = Math.min(
+    ax > 1e-6 ? halfWidth / ax : Infinity,
+    ay > 1e-6 ? halfHeight / ay : Infinity,
+  )
+  const falloff = (1 - distance / range) ** 1.25
+  const reach = Math.min(maxPull * falloff, Math.max(0, distance - contact))
+  return { x: ux * reach, y: uy * reach }
+}
+
 export interface TagCloudMotion {
   /** Drift amplitudes in container-width units (cqw). */
   x: number

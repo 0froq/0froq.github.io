@@ -2,6 +2,9 @@
 import {
   TAG_CLOUD_CANVAS,
   clampTagCloudOffset,
+  tagAttraction,
+  tagAttractPull,
+  tagAttractRange,
   tagCloudMotion,
   tagDragLimit,
 } from '~/utils/tagCloud'
@@ -18,7 +21,17 @@ const hashPath = inkGlyphPath('tags.index', 'hash')
 
 const cloudRef = ref<HTMLElement | null>(null)
 const offsets = ref<Record<string, { x: number; y: number }>>({})
+const pulls = ref<Record<string, { x: number; y: number }>>({})
 const draggingTag = ref<string | null>(null)
+
+interface DragItem {
+  tag: string
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 let drag: {
   tag: string
   pointerId: number
@@ -28,12 +41,16 @@ let drag: {
   originY: number
   moved: boolean
   target: HTMLElement
+  stageWidth: number
+  items: DragItem[]
+  self: DragItem
 } | null = null
 let suppressClick = false
 
 function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number }, index: number) {
   const motion = tagCloudMotion(item.tag)
   const offset = offsets.value[item.tag]
+  const pull = pulls.value[item.tag]
   return {
     'left': `${(((item.x + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * 100).toFixed(3)}%`,
     'top': `${(((item.y + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * 100).toFixed(3)}%`,
@@ -44,8 +61,8 @@ function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number 
     '--drift-duration': `${motion.duration.toFixed(1)}s`,
     '--drift-delay': `${motion.delay.toFixed(1)}s`,
     '--enter-delay': `${index * 24}ms`,
-    '--drag-x': `${(offset?.x ?? 0).toFixed(1)}px`,
-    '--drag-y': `${(offset?.y ?? 0).toFixed(1)}px`,
+    '--drag-x': `${((offset?.x ?? 0) + (pull?.x ?? 0)).toFixed(1)}px`,
+    '--drag-y': `${((offset?.y ?? 0) + (pull?.y ?? 0)).toFixed(1)}px`,
   }
 }
 
@@ -53,6 +70,17 @@ function startDrag(event: PointerEvent, tag: string) {
   if (event.pointerType === 'mouse' && event.button !== 0) return
   if (!event.isPrimary) return
   const target = event.currentTarget as HTMLElement
+  const stageWidth = cloudRef.value?.clientWidth ?? 512
+  const scale = stageWidth / TAG_CLOUD_CANVAS
+  const items: DragItem[] = placements.value.map(placement => ({
+    tag: placement.tag,
+    x: ((placement.x + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * stageWidth,
+    y: ((placement.y + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * stageWidth,
+    width: placement.width * scale,
+    height: placement.height * scale,
+  }))
+  const self = items.find(item => item.tag === tag)
+  if (!self) return
   const offset = offsets.value[tag] ?? { x: 0, y: 0 }
   target.setPointerCapture(event.pointerId)
   drag = {
@@ -64,8 +92,36 @@ function startDrag(event: PointerEvent, tag: string) {
     originY: offset.y,
     moved: false,
     target,
+    stageWidth,
+    items,
+    self,
   }
   draggingTag.value = tag
+  pulls.value = {}
+}
+
+function collideDrag(rawX: number, rawY: number, current: NonNullable<typeof drag>) {
+  const limit = tagDragLimit(current.stageWidth)
+  let offset = clampTagCloudOffset(current.originX + rawX, current.originY + rawY, limit)
+  for (let pass = 0; pass < 4; pass += 1) {
+    let hit = false
+    for (const other of current.items) {
+      if (other.tag === current.tag) continue
+      const rest = offsets.value[other.tag] ?? { x: 0, y: 0 }
+      const dx = current.self.x + offset.x - (other.x + rest.x)
+      const dy = current.self.y + offset.y - (other.y + rest.y)
+      const overlapX = (current.self.width + other.width) / 2 - Math.abs(dx)
+      const overlapY = (current.self.height + other.height) / 2 - Math.abs(dy)
+      if (overlapX <= 0 || overlapY <= 0) continue
+      if (overlapX < overlapY)
+        offset = { x: offset.x + (dx >= 0 ? overlapX : -overlapX), y: offset.y }
+      else offset = { x: offset.x, y: offset.y + (dy >= 0 ? overlapY : -overlapY) }
+      offset = clampTagCloudOffset(offset.x, offset.y, limit)
+      hit = true
+    }
+    if (!hit) break
+  }
+  return offset
 }
 
 function moveDrag(event: PointerEvent) {
@@ -73,9 +129,28 @@ function moveDrag(event: PointerEvent) {
   const dx = event.clientX - drag.startX
   const dy = event.clientY - drag.startY
   if (Math.hypot(dx, dy) > 4) drag.moved = true
-  const limit = tagDragLimit(cloudRef.value?.clientWidth ?? 512)
-  const next = clampTagCloudOffset(drag.originX + dx, drag.originY + dy, limit)
+  const next = collideDrag(dx, dy, drag)
   offsets.value = { ...offsets.value, [drag.tag]: next }
+
+  const centerX = drag.self.x + next.x
+  const centerY = drag.self.y + next.y
+  const range = tagAttractRange(drag.stageWidth)
+  const maxPull = tagAttractPull(drag.stageWidth)
+  const nextPulls: Record<string, { x: number; y: number }> = {}
+  for (const other of drag.items) {
+    if (other.tag === drag.tag) continue
+    const rest = offsets.value[other.tag] ?? { x: 0, y: 0 }
+    const pull = tagAttraction(
+      centerX - (other.x + rest.x),
+      centerY - (other.y + rest.y),
+      (drag.self.width + other.width) / 2,
+      (drag.self.height + other.height) / 2,
+      range,
+      maxPull,
+    )
+    if (pull.x || pull.y) nextPulls[other.tag] = pull
+  }
+  pulls.value = nextPulls
   if (drag.moved) event.preventDefault()
 }
 
@@ -92,6 +167,7 @@ function endDrag(event: PointerEvent) {
   }
   drag = null
   draggingTag.value = null
+  pulls.value = {}
 }
 
 function onClickCapture(event: MouseEvent) {
@@ -208,11 +284,13 @@ function onClickCapture(event: MouseEvent) {
   translate: var(--drag-x, 0px) var(--drag-y, 0px);
   white-space: nowrap;
   animation: tag-cloud-enter 620ms var(--ease-out) both;
+  transition: translate 260ms var(--ease-out);
   animation-delay: var(--enter-delay, 0ms);
 }
 
 .tag-cloud-item.is-dragging {
   z-index: 5;
+  transition: none;
 }
 
 .tag-word-link {

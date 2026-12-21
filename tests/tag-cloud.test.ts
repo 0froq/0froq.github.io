@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   clampTagCloudOffset,
   layoutTagCloud,
+  tagAttraction,
   tagCloudMotion,
   tagDragLimit,
 } from '../app/utils/tagCloud'
@@ -84,5 +85,20 @@ describe('tag drag helpers', () => {
     expect(tagDragLimit(512)).toBeCloseTo(28.16)
     expect(tagDragLimit(2000)).toBe(36)
     expect(tagDragLimit(100)).toBe(16)
+  })
+})
+
+describe('tag attraction', () => {
+  it('pulls neighbours towards the dragged tag and stops at contact', () => {
+    const pull = tagAttraction(40, 0, 30, 20, 120, 12)
+    expect(pull.x).toBeGreaterThan(0)
+    expect(pull.x).toBeLessThanOrEqual(12)
+    expect(pull.y).toBe(0)
+
+    const atContact = tagAttraction(30, 0, 30, 20, 120, 12)
+    expect(atContact).toEqual({ x: 0, y: 0 })
+
+    const far = tagAttraction(200, 0, 30, 20, 120, 12)
+    expect(far).toEqual({ x: 0, y: 0 })
   })
 })
