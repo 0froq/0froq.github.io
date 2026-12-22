@@ -54,7 +54,23 @@ function onActive(entry: LayerEntry | null) {
     un-lg:justify-center
   >
     <div
-      v-if="skeleton || (cover && hasCards)"
+      v-if="skeleton"
+      class="manuscript-fan__hold"
+      aria-hidden="true"
+    >
+      <div class="manuscript-fan__sheet manuscript-fan__sheet--skeleton">
+        <SkeletonBar
+          width="7rem"
+          height="1.15rem"
+        />
+        <SkeletonBar
+          width="4.2rem"
+          height="0.42rem"
+        />
+      </div>
+    </div>
+    <div
+      v-else-if="cover && hasCards"
       class="manuscript-fan__hold"
       aria-hidden="true"
     >
@@ -104,5 +120,13 @@ function onActive(entry: LayerEntry | null) {
   border: 1px solid var(--line);
   background: var(--paper);
   transform: translate(-50%, -50%);
+}
+
+.manuscript-fan__sheet--skeleton {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1rem 1.15rem 1.7rem;
+  transform: translate(-50%, -50%) rotate(-1.4deg);
 }
 </style>

@@ -28,28 +28,7 @@ const room = computed((): PublicationRoom => {
   }
 })
 
-const { data: entries } = await useAsyncData(
-  () => `publication-section:${props.section}`,
-  async () => {
-    const all = await queryCollection('publication')
-      .select(
-        'path',
-        'title',
-        'created',
-        'last_modified',
-        'status',
-        'locale',
-        'description',
-        'kind',
-        'body',
-      )
-      .order('created', 'DESC')
-      .all()
-    return all
-      .filter(entry => isPublicationEntry(entry.path, props.section))
-      .map(entry => toLayerEntry(entry))
-  },
-)
+const entries = await usePublicationSectionEntries(props.section)
 
 const visibleEntries = computed(() => entries.value ?? [])
 

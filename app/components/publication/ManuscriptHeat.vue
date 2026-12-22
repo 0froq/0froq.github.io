@@ -396,14 +396,39 @@ watch(
         class="manuscript-wheel__year"
         un-flex
         un-items-center
+        un-tabular-nums
+        un-tracking-0
+        un-text="ink"
+        un-leading-none
       >
+        <template v-if="yearDigits.length">
+          <span
+            v-for="(digit, index) in yearDigits"
+            :key="index"
+            class="manuscript-wheel__digit"
+            :class="{ 'max-md:hidden': index < 2 }"
+            un-relative
+            un-flex
+            un-items-center
+            un-overflow-hidden
+            un-w="[1ch]"
+            un-h="[1em]"
+          >
+            <SkeletonBar
+              width="0.72ch"
+              height="0.66em"
+            />
+          </span>
+        </template>
         <SkeletonBar
+          v-else
           width="4.15ch"
           height="0.68em"
         />
       </span>
     </div>
     <div
+      ref="scroller"
       class="manuscript-wheel manuscript-wheel--skeleton"
       un-h-full
       un-overflow-y-auto
@@ -413,54 +438,97 @@ watch(
         class="manuscript-wheel__body"
         un-relative
       >
-        <div
-          v-for="row in 5"
-          :key="row"
-          class="manuscript-wheel__row"
-          :style="{ '--grid-rows': '5' }"
-          un-relative
-          un-flex
-          un-items-center
-          un-gap-x-3
-          un-max-md:gap-x-2
-          un-overflow-visible
+        <template
+          v-for="row in rows"
+          :key="row.id"
         >
-          <span
-            class="manuscript-wheel__slot"
-            un-shrink-0
-            un-w="[4.15ch]"
-            un-max-md:w="[2ch]"
-          />
-          <span
-            class="manuscript-wheel__month"
-            un-relative
-            un-z-1
+          <div
+            v-if="isManuscriptWheelFold(row)"
+            :ref="el => bindRow(row.id, el)"
+            class="manuscript-wheel__fold"
             un-flex
             un-items-center
-            un-shrink-0
-            un-w="[3ch]"
-          >
-            <SkeletonBar
-              width="2.6ch"
-              height="0.68em"
-            />
-          </span>
-          <div
-            class="manuscript-wheel__grid"
-            un-relative
-            un-shrink-0
+            un-gap-x-3
+            un-max-md:gap-x-2
+            aria-hidden="true"
           >
             <span
-              v-for="cell in 35"
-              :key="cell"
-              class="manuscript-wheel__cell is-empty"
-              :style="{
-                gridColumn: String(((cell - 1) % 7) + 1),
-                gridRow: String(Math.floor((cell - 1) / 7) + 1),
-              }"
+              class="manuscript-wheel__slot"
+              un-shrink-0
+              un-w="[4.15ch]"
+              un-max-md:w="[2ch]"
             />
+            <span
+              class="manuscript-wheel__fold-mark"
+              aria-hidden="true"
+              ><span
+                ><SkeletonBar
+                  width="1.4ch"
+                  height="0.38em" /></span
+            ></span>
+            <span
+              class="manuscript-wheel__fold-rule"
+              aria-hidden="true"
+            >
+              <span
+                ><SkeletonBar
+                  width="2.2ch"
+                  height="0.38em"
+              /></span>
+            </span>
           </div>
-        </div>
+          <div
+            v-else
+            :ref="el => bindRow(row.id, el)"
+            class="manuscript-wheel__row"
+            un-relative
+            un-flex
+            un-items-center
+            un-gap-x-3
+            un-max-md:gap-x-2
+            un-overflow-visible
+            :style="{ '--grid-rows': String(row.gridRows) }"
+          >
+            <span
+              class="manuscript-wheel__slot"
+              un-shrink-0
+              un-w="[4.15ch]"
+              un-max-md:w="[2ch]"
+              aria-hidden="true"
+            />
+            <span
+              class="manuscript-wheel__month"
+              un-relative
+              un-z-1
+              un-flex
+              un-items-center
+              un-shrink-0
+              un-overflow-visible
+              un-w="[3ch]"
+              aria-hidden="true"
+            >
+              <SkeletonBar
+                width="2.55ch"
+                height="0.68em"
+              />
+            </span>
+            <div
+              class="manuscript-wheel__grid"
+              un-relative
+              un-shrink-0
+              aria-hidden="true"
+            >
+              <span
+                v-for="cell in row.cells"
+                v-show="!cell.future"
+                :key="cell.key"
+                class="manuscript-wheel__cell manuscript-wheel__cell--skeleton"
+                :class="{ 'is-entry': cell.entry, 'is-today': cell.today }"
+                :style="cellStyle(cell, row)"
+              />
+            </div>
+          </div>
+        </template>
       </div>
       <div class="manuscript-wheel__space" />
     </div>
@@ -1016,33 +1084,23 @@ watch(
   inherits: true;
   initial-value: 1;
 }
-.manuscript-heat--skeleton .manuscript-wheel__cell,
-.manuscript-heat--skeleton .manuscript-wheel__cell.is-empty {
+.manuscript-heat--skeleton .manuscript-wheel__month {
+  opacity: calc(0.08 + (1 - min(var(--away, 1), 2.4) / 2.4) * 0.92);
+}
+
+.manuscript-heat--skeleton .manuscript-wheel__cell.manuscript-wheel__cell--skeleton {
   margin: 9%;
   border-radius: 2px;
-  border: 0;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-  opacity: 1;
-  animation: manuscript-wheel-skeleton-pulse 1.2s ease-in-out infinite alternate;
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+  opacity: var(--scroll-opacity, 0.12);
 }
 
-.manuscript-wheel--skeleton .manuscript-wheel__space:first-child {
-  height: max(0px, calc(50% - var(--wheel-row) * 2.5));
+.manuscript-heat--skeleton .manuscript-wheel__cell.manuscript-wheel__cell--skeleton.is-entry {
+  background: color-mix(in srgb, var(--ink) 32%, transparent);
 }
 
-@keyframes manuscript-wheel-skeleton-pulse {
-  from {
-    opacity: 0.55;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .manuscript-heat--skeleton .manuscript-wheel__cell {
-    animation: none;
-  }
+.manuscript-heat--skeleton .manuscript-wheel__cell.manuscript-wheel__cell--skeleton.is-today {
+  outline: 1px solid color-mix(in srgb, var(--colored-ink) 75%, transparent);
+  outline-offset: 1px;
 }
 </style>

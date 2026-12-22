@@ -66,10 +66,9 @@ const homeRoutes = [
     <!-- Manuscript wheel -->
     <template v-else-if="kind === 'manuscript'">
       <span class="sk-sig sk" />
-      <PublicationManuscriptIndex
-        :items="[]"
-        skeleton
-      />
+      <Suspense>
+        <ManuscriptGateSkeleton />
+      </Suspense>
     </template>
 
     <!-- Tags index -->
