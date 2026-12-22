@@ -35,11 +35,7 @@ onMounted(async () => {
       class="font-gate"
       aria-hidden="true"
     >
-      <span class="font-gate__bar font-gate__mark" />
-      <span class="font-gate__bar font-gate__title" />
-      <span class="font-gate__bar font-gate__line" />
-      <span class="font-gate__bar font-gate__line font-gate__line--short" />
-      <span class="font-gate__bar font-gate__line font-gate__line--shorter" />
+      <FontGateSkeleton />
     </div>
   </Transition>
 </template>

@@ -229,44 +229,9 @@ html.ink-cursor-still [data-ink-frame] {
   position: fixed;
   inset: 0;
   z-index: 90;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.85rem;
-  padding: calc(var(--site-chrome) + 2.25rem) var(--gutter);
+  overflow: hidden;
   background: var(--paper);
   pointer-events: auto;
-}
-
-.font-gate__bar {
-  display: block;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-  animation: font-gate-pulse 1.2s ease-in-out infinite alternate;
-}
-
-.font-gate__mark {
-  width: 50px;
-  height: 33px;
-  margin-bottom: 2.75rem;
-}
-
-.font-gate__title {
-  width: min(13rem, 42vw);
-  height: 2.2rem;
-}
-
-.font-gate__line {
-  width: min(32rem, 72vw);
-  height: 0.8rem;
-}
-
-.font-gate__line--short {
-  width: min(25rem, 56vw);
-}
-
-.font-gate__line--shorter {
-  width: min(17rem, 38vw);
 }
 
 .font-gate-leave-active {
@@ -277,20 +242,7 @@ html.ink-cursor-still [data-ink-frame] {
   opacity: 0;
 }
 
-@keyframes font-gate-pulse {
-  from {
-    opacity: 0.55;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .font-gate__bar {
-    animation: none;
-  }
-
   .font-gate-leave-active {
     transition: none;
   }
