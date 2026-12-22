@@ -164,17 +164,11 @@ export default defineNuxtConfig({
           sizes: '48x48',
         },
         {
-          rel: 'preconnect',
-          href: 'https://fonts.googleapis.com',
-        },
-        {
-          rel: 'preconnect',
-          href: 'https://fonts.gstatic.com',
+          rel: 'preload',
+          href: '/fonts/lxgw-bright-code-ui.10d80c5e.woff2',
+          as: 'font',
+          type: 'font/woff2',
           crossorigin: '',
-        },
-        {
-          rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Instrument+Sans:wght@400..700&display=swap',
         },
       ],
     },

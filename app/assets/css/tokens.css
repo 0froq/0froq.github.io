@@ -1,19 +1,31 @@
 @font-face {
   font-family: 'LXGW Bright Code TC';
-  src: url('../fonts/LXGWBrightCodeTC-ExtraLight.ttf') format('truetype');
+  /* The non-CJK cut is tiny and covers nearly every mono label; the full woff2 stays on its own
+     unicode range so a page with no Chinese in mono never downloads 7MB. Hash names are renewed
+     by hand when the files change; `public/_headers` serves `/fonts/*` as immutable. */
+  src: url('/fonts/lxgw-bright-code-ui.10d80c5e.woff2') format('woff2');
   font-display: swap;
+  unicode-range:
+    U+0020-007E, U+00A0-00FF, U+2000-206F, U+20AC, U+2190-21FF, U+2200-22FF, U+2600-27BF;
+}
+
+@font-face {
+  font-family: 'LXGW Bright Code TC';
+  src: url('/fonts/lxgwbrightcode-tc.d0c66fcb.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+2E80-2FFF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
 
 @font-face {
   font-family: 'LXGW Bright Code';
-  src: url('../fonts/LXGWBrightCode-ExtraLight.ttf') format('truetype');
+  src: url('/fonts/lxgwbrightcode.ec813af4.woff2') format('woff2');
   font-display: swap;
 }
 
 /* Latin cut of the same face, for the share card: the full file is 15MB and a card only sets
    digits and a few marks. Served from `public/` so the og renderer can read the file, with the
    content hash in the name for the immutable header. Regenerate from
-   `app/assets/fonts/LXGWBrightCodeTC-ExtraLight.ttf` with
+   the upstream LXGW Bright Code TC ExtraLight ttf with
    `fonttools subset --flavor=woff2 --unicodes="U+0020-007E,U+00A0,U+00B7,U+2013-2014,U+2018-201D,U+2026,U+00D7,U+00E9"`
    then rename to the new hash and update this url. */
 @font-face {
@@ -35,7 +47,7 @@
 
 @font-face {
   font-family: 'LXGW WenKai';
-  src: url('../fonts/LXGWWenKai-Regular.ttf') format('truetype');
+  src: url('/fonts/lxgwwenkai.c7a0d3dc.woff2') format('woff2');
   font-display: swap;
   unicode-range: U+2E80-2FFF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
