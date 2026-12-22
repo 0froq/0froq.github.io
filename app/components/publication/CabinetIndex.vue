@@ -1,7 +1,21 @@
 <script setup lang="ts">
-defineProps<{
-  items: LayerEntry[]
-}>()
+withDefaults(
+  defineProps<{
+    items: LayerEntry[]
+    skeleton?: boolean
+  }>(),
+  {
+    skeleton: false,
+  },
+)
+
+const cabinetSketchRows = [
+  ['42%', '88%', '64%'],
+  ['54%', '82%', '58%'],
+  ['38%', '90%', '70%'],
+  ['48%', '76%', '52%'],
+  ['44%', '84%', '60%'],
+]
 
 function cabinetTouched(item: LayerEntry) {
   return isIssueEvergreen(item) ? issueTouchedDate(item) : ''
@@ -14,7 +28,7 @@ function cabinetTouched(item: LayerEntry) {
     title="Cabinet"
   >
     <p
-      v-if="!items.length"
+      v-if="!skeleton && !items.length"
       un-m-0
       un-font-serif
       un-text="muted"
@@ -33,8 +47,57 @@ function cabinetTouched(item: LayerEntry) {
       un-flex-col
       un-gap-9
     >
+      <template v-if="skeleton">
+        <li
+          v-for="(row, i) in cabinetSketchRows"
+          :key="i"
+        >
+          <div
+            class="group/row ink-host"
+            un-relative
+            un-p-block-2
+            un-pl-12
+            un-pr-4
+            un-flex
+            un-flex-col
+            un-text-inherit
+            un-decoration-none
+            un-gap-2.5
+          >
+            <span
+              un-flex
+              un-min-w-0
+              un-flex-wrap
+              un-items-baseline
+              un-gap-x-4
+              un-gap-y-1
+            >
+              <span
+                class="text-xl text-ink/90 leading-snug tracking-tight min-w-0 md:text-2xl"
+                un-font-serif
+              >
+                <SkeletonText :style="{ width: row[0] }" />
+              </span>
+              <span class="text-xs text-muted tracking-wide shrink-0 tabular-nums font-mono">
+                <SkeletonText class="w-[4.5rem]" />
+              </span>
+            </span>
+            <span
+              aria-hidden="true"
+              class="bg-ink/25 h-px w-10 block"
+            />
+            <p
+              class="text-[0.95rem] text-muted leading-relaxed m-0 max-w-[36em] font-serif whitespace-pre-line md:text-base"
+            >
+              <SkeletonText :style="{ width: row[1] }" />
+              <SkeletonText :style="{ width: row[2] }" />
+            </p>
+          </div>
+        </li>
+      </template>
       <li
         v-for="item in items"
+        v-else
         :key="item.path"
         :data-kind="item.kind"
       >

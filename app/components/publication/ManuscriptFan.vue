@@ -1,4 +1,13 @@
 <script setup lang="ts">
+withDefaults(
+  defineProps<{
+    skeleton?: boolean
+  }>(),
+  {
+    skeleton: false,
+  },
+)
+
 const deck = useManuscriptDeck()
 const moving = computed(() => deck?.moving.value ?? false)
 const monthItems = computed(() => deck?.monthItems.value ?? [])
@@ -19,7 +28,7 @@ function onActive(entry: LayerEntry | null) {
 
 <template>
   <aside
-    v-if="deck"
+    v-if="deck || skeleton"
     class="manuscript-fan lg:[--fan-pad-bottom:var(--hub-pad-bottom)] lg:[--fan-pad-top:calc(var(--hub-pad-top)+var(--hub-body-pad-top))]"
     un-relative
     un-flex
@@ -45,14 +54,14 @@ function onActive(entry: LayerEntry | null) {
     un-lg:justify-center
   >
     <div
-      v-if="cover && hasCards"
+      v-if="skeleton || (cover && hasCards)"
       class="manuscript-fan__hold"
       aria-hidden="true"
     >
       <span class="manuscript-fan__sheet" />
     </div>
     <PublicationManuscriptMonthFolder
-      v-if="hasCards && !moving"
+      v-if="!skeleton && hasCards && !moving"
       embedded
       :items="monthItems"
       :month="monthId"

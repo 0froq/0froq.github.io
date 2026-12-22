@@ -3,10 +3,25 @@ import type { LayerEntry } from '~/utils/issueList'
 import type { TaggedEntry } from '~/utils/tags'
 import { inkGlyphPath } from '~/utils/inkDraw'
 
-const props = defineProps<{
-  tag: string
-  entries: TaggedEntry[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    tag: string
+    entries: TaggedEntry[]
+    skeleton?: boolean
+  }>(),
+  {
+    skeleton: false,
+  },
+)
+
+const skeletonRows = [
+  ['54%', '86%'],
+  ['38%', '74%'],
+  ['62%', '90%'],
+  ['45%', '78%'],
+  ['50%', '84%'],
+  ['34%', '68%'],
+]
 
 const route = useRoute()
 const { remember } = useIssueArticleReturn()
@@ -26,6 +41,10 @@ const titleSize = computed(() => {
   return `min(${Math.min(5.4, fit).toFixed(2)}rem, 13vw)`
 })
 
+const skeletonTagWidth = computed(
+  () => `${Math.max(2.4, Math.min(10, props.tag.length * 0.5)).toFixed(2)}em`,
+)
+
 function excerptOf(entry: LayerEntry) {
   const raw = entry.description?.trim() || entry.slip?.trim() || ''
   return raw.replace(/\s+/g, ' ').trim()
@@ -40,7 +59,95 @@ function excerptOf(entry: LayerEntry) {
     un-overflow-hidden
   >
     <div class="tag-scroll">
+      <template v-if="skeleton">
+        <div
+          class="detail-layout grid grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)] gap-x-20 gap-y-10 max-lg:grid-cols-1"
+        >
+          <aside class="detail-side self-start lg:sticky lg:top-[1.25rem]">
+            <span
+              class="group/back mb-8 inline-flex items-center gap-[0.45rem] font-serif text-base leading-none text-muted italic no-underline"
+            >
+              <InkArrow
+                seed="tags-back"
+                dir="left"
+                label=""
+                aria-hidden="true"
+              />
+              <SkeletonText class="w-[2.2rem]" />
+            </span>
+
+            <h1
+              class="detail-display m-0 flex items-start gap-[0.1em] font-serif font-normal leading-[0.78] tracking-[-0.02em] text-ink italic"
+              :style="{ fontSize: titleSize }"
+            >
+              <svg
+                class="hash mt-[0.02em] block h-[0.58em] w-[0.58em] shrink-0 overflow-visible text-colored-ink"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  :d="hashPath"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.45"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <SkeletonText :style="{ width: skeletonTagWidth }" />
+            </h1>
+
+            <p class="mt-7 mb-0 font-mono text-xs tracking-[0.04em] text-muted tabular-nums">
+              <SkeletonText class="w-[4.5rem]" />
+            </p>
+            <dl
+              class="mt-2.5 mb-0 grid w-fit grid-cols-[auto_auto] gap-x-5 gap-y-1 font-mono text-xs tracking-[0.04em] text-muted tabular-nums"
+            >
+              <template
+                v-for="i in 2"
+                :key="i"
+              >
+                <dt class="m-0">
+                  <SkeletonText :style="{ width: i === 1 ? '3rem' : '4.2rem' }" />
+                </dt>
+                <dd class="m-0 text-right">
+                  <SkeletonText class="w-[1.2rem]" />
+                </dd>
+              </template>
+            </dl>
+          </aside>
+
+          <ol class="entries m-0 min-w-0 list-none p-0">
+            <li
+              v-for="(row, i) in skeletonRows"
+              :key="i"
+            >
+              <div
+                class="group/entry grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-8 py-3.5 no-underline max-md:grid-cols-1"
+              >
+                <span
+                  class="col-start-1 row-start-1 min-w-0 font-serif text-[1.45rem] leading-[1.15] tracking-[-0.01em] text-ink/90"
+                >
+                  <SkeletonText :style="{ width: row[0] }" />
+                </span>
+                <span
+                  class="col-start-2 row-start-1 justify-self-end font-mono text-[0.6875rem] tracking-[0.04em] text-muted tabular-nums whitespace-nowrap max-md:col-start-1 max-md:row-start-2 max-md:mt-1 max-md:justify-self-start"
+                >
+                  <SkeletonText class="w-[4.5rem]" />
+                </span>
+                <span
+                  class="col-span-2 row-start-2 mt-1.5 block truncate font-serif text-[0.95rem] leading-relaxed text-muted/85 max-md:col-span-1 max-md:row-start-3 max-md:mt-1"
+                >
+                  <SkeletonText :style="{ width: row[1] }" />
+                </span>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </template>
+
       <div
+        v-else
         class="detail-layout grid grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)] gap-x-20 gap-y-10 max-lg:grid-cols-1"
       >
         <aside class="detail-side self-start lg:sticky lg:top-[1.25rem]">

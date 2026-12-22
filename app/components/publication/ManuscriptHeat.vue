@@ -1,7 +1,13 @@
 <script setup lang="ts">
-const props = defineProps<{
-  items: LayerEntry[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    items: LayerEntry[]
+    skeleton?: boolean
+  }>(),
+  {
+    skeleton: false,
+  },
+)
 
 const peek = usePublicationPeek()
 const deck = useManuscriptDeck()
@@ -363,7 +369,105 @@ watch(
 
 <template>
   <div
-    v-if="!rows.length"
+    v-if="skeleton"
+    class="manuscript-heat--skeleton manuscript-wheel-frame"
+    un-relative
+    un-h-full
+    un-min-h-0
+    un-w-full
+    un-min-w-0
+    un-md:w-max
+    un-md:max-w-full
+  >
+    <div
+      class="manuscript-wheel__years"
+      un-absolute
+      un-left-0
+      un-z-2
+      un-flex
+      un-items-center
+      un-justify-end
+      un-pointer-events-none
+      un-w="[4.15ch]"
+      un-max-md:w="[2ch]"
+      aria-hidden="true"
+    >
+      <span
+        class="manuscript-wheel__year"
+        un-flex
+        un-items-center
+      >
+        <SkeletonBar
+          width="4.15ch"
+          height="0.68em"
+        />
+      </span>
+    </div>
+    <div
+      class="manuscript-wheel manuscript-wheel--skeleton"
+      un-h-full
+      un-overflow-y-auto
+    >
+      <div class="manuscript-wheel__space" />
+      <div
+        class="manuscript-wheel__body"
+        un-relative
+      >
+        <div
+          v-for="row in 5"
+          :key="row"
+          class="manuscript-wheel__row"
+          :style="{ '--grid-rows': '5' }"
+          un-relative
+          un-flex
+          un-items-center
+          un-gap-x-3
+          un-max-md:gap-x-2
+          un-overflow-visible
+        >
+          <span
+            class="manuscript-wheel__slot"
+            un-shrink-0
+            un-w="[4.15ch]"
+            un-max-md:w="[2ch]"
+          />
+          <span
+            class="manuscript-wheel__month"
+            un-relative
+            un-z-1
+            un-flex
+            un-items-center
+            un-shrink-0
+            un-w="[3ch]"
+          >
+            <SkeletonBar
+              width="2.6ch"
+              height="0.68em"
+            />
+          </span>
+          <div
+            class="manuscript-wheel__grid"
+            un-relative
+            un-shrink-0
+          >
+            <span
+              v-for="cell in 35"
+              :key="cell"
+              class="manuscript-wheel__cell is-empty"
+              :style="{
+                gridColumn: String(((cell - 1) % 7) + 1),
+                gridRow: String(Math.floor((cell - 1) / 7) + 1),
+              }"
+            />
+          </div>
+        </div>
+      </div>
+      <div class="manuscript-wheel__space" />
+    </div>
+  </div>
+
+  <div
+    v-else-if="!rows.length"
     un-font-serif
     un-text="muted"
     un-italic
@@ -911,5 +1015,34 @@ watch(
   syntax: '<number>';
   inherits: true;
   initial-value: 1;
+}
+.manuscript-heat--skeleton .manuscript-wheel__cell,
+.manuscript-heat--skeleton .manuscript-wheel__cell.is-empty {
+  margin: 9%;
+  border-radius: 2px;
+  border: 0;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  opacity: 1;
+  animation: manuscript-wheel-skeleton-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.manuscript-wheel--skeleton .manuscript-wheel__space:first-child {
+  height: max(0px, calc(50% - var(--wheel-row) * 2.5));
+}
+
+@keyframes manuscript-wheel-skeleton-pulse {
+  from {
+    opacity: 0.55;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .manuscript-heat--skeleton .manuscript-wheel__cell {
+    animation: none;
+  }
 }
 </style>

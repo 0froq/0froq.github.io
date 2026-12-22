@@ -1,7 +1,13 @@
 <script setup lang="ts">
-const props = defineProps<{
-  items: LayerEntry[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    items: LayerEntry[]
+    skeleton?: boolean
+  }>(),
+  {
+    skeleton: false,
+  },
+)
 
 provideManuscriptDeck(() => props.items)
 </script>
@@ -12,8 +18,12 @@ provideManuscriptDeck(() => props.items)
     title="Manuscript"
     axis="wheel"
     fan
+    :skeleton="skeleton"
   >
-    <PublicationManuscriptHeat :items="items" />
+    <PublicationManuscriptHeat
+      :items="items"
+      :skeleton="skeleton"
+    />
   </PublicationHubShell>
 </template>
 

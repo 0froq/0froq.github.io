@@ -2,9 +2,37 @@
 import { TAG_CLOUD_CANVAS, tagCloudMotion } from '~/utils/tagCloud'
 import { inkGlyphPath } from '~/utils/inkDraw'
 
-const props = defineProps<{
-  items: LayerEntry[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    items: LayerEntry[]
+    skeleton?: boolean
+  }>(),
+  {
+    skeleton: false,
+  },
+)
+
+const skeletonBlobs = [
+  [50, 48, 18, 8],
+  [36, 30, 14, 7],
+  [64, 29, 15, 7],
+  [24, 46, 12, 6],
+  [76, 47, 11, 6],
+  [37, 64, 16, 7],
+  [62, 66, 14, 6],
+  [49, 19, 10, 5],
+  [50, 79, 17, 6],
+  [21, 62, 9, 5],
+  [79, 63, 10, 5],
+  [16, 36, 8, 5],
+  [84, 35, 8, 5],
+  [30, 18, 8, 4],
+  [70, 17, 9, 4],
+  [29, 83, 8, 4],
+  [69, 84, 10, 4],
+  [12, 50, 7, 4],
+  [88, 52, 7, 4],
+]
 
 const summaries = computed(() => buildTagSummaries(props.items))
 const taggedCount = computed(() => props.items.filter(item => item.tags?.length).length)
@@ -54,15 +82,42 @@ function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number 
           <h1
             class="m-0 font-serif text-[2.8rem] leading-[0.8] font-normal tracking-[-0.02em] text-ink italic"
           >
-            tags
+            <SkeletonText
+              v-if="skeleton"
+              class="w-[3.4rem]"
+            />
+            <template v-else>tags</template>
           </h1>
         </div>
         <p class="m-0 mb-1 font-mono text-xs tracking-[0.04em] text-muted tabular-nums">
-          {{ summaries.length }} tags · {{ taggedCount }} entries
+          <SkeletonText
+            v-if="skeleton"
+            class="w-[9.5rem]"
+          />
+          <template v-else>{{ summaries.length }} tags · {{ taggedCount }} entries</template>
         </p>
       </header>
 
-      <ul class="tag-cloud">
+      <ul
+        v-if="skeleton"
+        class="tag-cloud"
+      >
+        <li
+          v-for="(blob, i) in skeletonBlobs"
+          :key="i"
+          class="tag-cloud-item"
+          :style="{ left: `${blob[0]}%`, top: `${blob[1]}%` }"
+        >
+          <SkeletonBar
+            :width="`${blob[2]!}cqw`"
+            :height="`${blob[3]! * 0.55}cqw`"
+          />
+        </li>
+      </ul>
+      <ul
+        v-else
+        class="tag-cloud"
+      >
         <li
           v-for="(item, index) in placements"
           :key="item.tag"

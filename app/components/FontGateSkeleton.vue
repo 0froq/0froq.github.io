@@ -15,203 +15,80 @@ const kind = computed(() => {
   return 'plain'
 })
 
-const essayWidths = ['58%', '74%', '66%', '52%', '79%', '61%', '48%', '70%', '56%']
-const cabinetRows = [
-  ['42%', '88%', '64%'],
-  ['54%', '82%', '58%'],
-  ['38%', '90%', '70%'],
-  ['48%', '76%', '52%'],
-]
 const plainLines = ['94%', '88%', '96%', '91%', '84%', '90%', '70%']
 const skeletonEntry: LayerEntry = { path: '/', title: '' }
-const tagEntryWidths = [
-  ['54%', '86%'],
-  ['38%', '74%'],
-  ['62%', '90%'],
-  ['45%', '78%'],
-  ['50%', '84%'],
-  ['34%', '68%'],
-]
-const cloudBlobs = [
-  [50, 48, 18, 8],
-  [36, 30, 14, 7],
-  [64, 29, 15, 7],
-  [24, 46, 12, 6],
-  [76, 47, 11, 6],
-  [37, 64, 16, 7],
-  [62, 66, 14, 6],
-  [49, 19, 10, 5],
-  [50, 79, 17, 6],
-  [21, 62, 9, 5],
-  [79, 63, 10, 5],
-  [16, 36, 8, 5],
-  [84, 35, 8, 5],
-  [30, 18, 8, 4],
-  [70, 17, 9, 4],
-  [29, 83, 8, 4],
-  [69, 84, 10, 4],
-  [12, 50, 7, 4],
-  [88, 52, 7, 4],
+const tagName = computed(() => {
+  const raw = route.params.tag
+  return Array.isArray(raw) ? (raw[0] ?? '') : (raw ?? '')
+})
+const homeRoutes = [
+  ...publicationSections.map(section => ({
+    to: `/${section.slug}`,
+    label: section.label,
+    note: section.note,
+    ink: section.ink,
+  })),
+  {
+    to: 'https://gallery.froq.me',
+    label: 'Gallery',
+    note: '',
+    ink: 'underline' as const,
+  },
 ]
 </script>
 
 <template>
   <div class="sk-page">
-    <!-- Home: big signature, prose left, rooms right -->
+    <!-- Home -->
     <template v-if="kind === 'home'">
-      <div class="sk-home">
-        <span class="sk sk-home__mark" />
-        <div class="sk-home__body">
-          <div class="sk-home__text">
-            <span
-              v-for="(w, i) in ['86%', '74%', '92%', '66%']"
-              :key="i"
-              class="sk"
-              :style="{ width: w }"
-            />
-          </div>
-          <div class="sk-home__side flex flex-col max-md:hidden">
-            <div
-              v-for="i in 4"
-              :key="i"
-              class="sk-home__link"
-            >
-              <span class="sk sk-line sk-line--title" />
-              <span class="sk sk-line" />
-              <span class="sk sk-line sk-line--short" />
-            </div>
-          </div>
-        </div>
-      </div>
+      <HomeSheet
+        :routes="homeRoutes"
+        skeleton
+      />
     </template>
 
-    <!-- Essays / cabinet hub lists -->
-    <template v-else-if="kind === 'essays' || kind === 'cabinet'">
+    <!-- Hub lists -->
+    <template v-else-if="kind === 'essays'">
       <span class="sk-sig sk" />
-      <div class="sk-hub">
-        <div class="sk-hub__list pt-11 pr-4 pb-8 pl-12 max-md:pl-0">
-          <template v-if="kind === 'essays'">
-            <div
-              v-for="(w, i) in essayWidths"
-              :key="i"
-              class="sk-hub__row"
-            >
-              <span
-                class="sk sk-row-title"
-                :style="{ width: w }"
-              />
-              <span class="sk sk-row-date" />
-            </div>
-          </template>
-          <template v-else>
-            <div
-              v-for="(row, i) in cabinetRows"
-              :key="i"
-              class="sk-cabinet-row"
-            >
-              <div class="sk-hub__row">
-                <span
-                  class="sk sk-row-title"
-                  :style="{ width: row[0] }"
-                />
-                <span class="sk sk-row-date" />
-              </div>
-              <span class="sk sk-cabinet-rule" />
-              <span
-                class="sk sk-row-line"
-                :style="{ width: row[1] }"
-              />
-              <span
-                class="sk sk-row-line"
-                :style="{ width: row[2] }"
-              />
-            </div>
-          </template>
-        </div>
-      </div>
+      <PublicationEssaysIndex
+        :items="[]"
+        skeleton
+      />
+    </template>
+    <template v-else-if="kind === 'cabinet'">
+      <span class="sk-sig sk" />
+      <PublicationCabinetIndex
+        :items="[]"
+        skeleton
+      />
     </template>
 
-    <!-- Manuscript: giant months, calendar grid, peek card -->
+    <!-- Manuscript wheel -->
     <template v-else-if="kind === 'manuscript'">
       <span class="sk-sig sk" />
-      <div class="sk-wheel gap-10 max-md:flex-col max-md:gap-6">
-        <div class="sk-wheel__months flex flex-col items-end max-md:items-start">
-          <span class="sk sk-wheel__year" />
-          <span class="sk sk-wheel__month sk-wheel__month--one" />
-          <span class="sk sk-wheel__month sk-wheel__month--two" />
-        </div>
-        <div class="sk-wheel__grid grid max-md:hidden">
-          <span
-            v-for="n in 35"
-            :key="n"
-            class="sk sk-wheel__cell"
-          />
-        </div>
-        <div class="sk-wheel__card max-lg:hidden" />
-      </div>
+      <PublicationManuscriptIndex
+        :items="[]"
+        skeleton
+      />
     </template>
 
-    <!-- Tags index: header + circular word cloud -->
+    <!-- Tags index -->
     <template v-else-if="kind === 'tags'">
       <span class="sk-sig sk" />
-      <div class="sk-tags">
-        <div class="sk-tags__head">
-          <div class="sk-tags__mark">
-            <span class="sk sk-tags__hash" />
-            <span class="sk sk-tags__title" />
-          </div>
-          <span class="sk sk-tags__count" />
-        </div>
-        <div class="sk-tags__cloud">
-          <span
-            v-for="(blob, i) in cloudBlobs"
-            :key="i"
-            class="sk sk-tags__word"
-            :style="{
-              left: `${blob[0]}%`,
-              top: `${blob[1]}%`,
-              width: `${blob[2]}%`,
-              height: `${blob[3]}%`,
-            }"
-          />
-        </div>
-      </div>
+      <PublicationTagIndex
+        :items="[]"
+        skeleton
+      />
     </template>
 
-    <!-- Tag detail: sidebar + entries -->
+    <!-- Tag detail -->
     <template v-else-if="kind === 'tag'">
       <span class="sk-sig sk" />
-      <div class="sk-tag">
-        <div
-          class="sk-tag__grid grid grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)] gap-20 max-md:grid-cols-1"
-        >
-          <aside class="sk-tag__side max-md:pb-4">
-            <span class="sk sk-tag__back" />
-            <span class="sk sk-tag__name" />
-            <span class="sk sk-tag__meta" />
-            <span class="sk sk-tag__meta sk-tag__meta--short" />
-          </aside>
-          <div class="sk-tag__entries">
-            <div
-              v-for="(row, i) in tagEntryWidths"
-              :key="i"
-              class="sk-tag__entry"
-            >
-              <div class="sk-tag__entry-head">
-                <span
-                  class="sk sk-row-title"
-                  :style="{ width: row[0] }"
-                />
-                <span class="sk sk-row-date" />
-              </div>
-              <span
-                class="sk sk-row-line"
-                :style="{ width: row[1] }"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+      <PublicationTagDetail
+        :tag="tagName"
+        :entries="[]"
+        skeleton
+      />
     </template>
 
     <!-- Article pages: reuse the reading layout and prose elements -->
@@ -288,31 +165,8 @@ const cloudBlobs = [
       <div class="sk-topbar">
         <span class="sk sk-topbar__back" />
       </div>
-      <div class="sk-contact">
-        <div
-          class="sk-contact__grid grid grid-cols-[minmax(0,1fr)_14rem] gap-18 max-md:grid-cols-1"
-        >
-          <div class="sk-contact__text">
-            <span class="sk sk-contact__title" />
-            <span class="sk sk-contact__rule" />
-            <div
-              v-for="i in 3"
-              :key="i"
-              class="sk-contact__para"
-            >
-              <span class="sk sk-paragraph-line sk-paragraph-line--wide" />
-              <span class="sk sk-paragraph-line" />
-              <span class="sk sk-paragraph-line sk-paragraph-line--short" />
-            </div>
-          </div>
-          <div class="sk-contact__links flex flex-col max-md:hidden">
-            <span
-              v-for="n in 5"
-              :key="n"
-              class="sk sk-contact__link"
-            />
-          </div>
-        </div>
+      <div class="sk-main">
+        <ContactSheet skeleton />
       </div>
     </template>
 
@@ -326,32 +180,8 @@ const cloudBlobs = [
           <span class="sk sk-line sk-line--tiny" />
         </div>
       </div>
-      <div class="sk-cv">
-        <div class="sk-cv__sheet">
-          <div class="sk-cv__head">
-            <div class="sk-cv__intro">
-              <span class="sk sk-cv__logo" />
-              <span class="sk sk-paragraph-line sk-paragraph-line--wide" />
-              <span class="sk sk-paragraph-line" />
-            </div>
-            <div class="sk-cv__now flex flex-col max-md:hidden">
-              <span class="sk sk-cv__now-title" />
-              <span class="sk sk-line" />
-              <span class="sk sk-line sk-line--short" />
-              <span class="sk sk-line" />
-            </div>
-          </div>
-          <span class="sk sk-cv__rule" />
-          <div
-            v-for="i in 3"
-            :key="i"
-            class="sk-cv__section"
-          >
-            <span class="sk sk-cv__section-title" />
-            <span class="sk sk-paragraph-line sk-paragraph-line--wide" />
-            <span class="sk sk-paragraph-line" />
-          </div>
-        </div>
+      <div class="sk-main">
+        <CvSheet skeleton />
       </div>
     </template>
 
@@ -391,22 +221,15 @@ const cloudBlobs = [
   position: absolute;
   top: 1rem;
   left: var(--gutter);
+  z-index: 50;
   width: 50px;
   height: 33px;
+  pointer-events: none;
 }
 
 .sk-line {
-  height: 0.45rem;
   width: 7.5rem;
-}
-
-.sk-line--title {
-  height: 1.1rem;
-  width: 5.5rem;
-}
-
-.sk-line--short {
-  width: 5rem;
+  height: 0.45rem;
 }
 
 .sk-line--tiny {
@@ -414,270 +237,13 @@ const cloudBlobs = [
   height: 0.4rem;
 }
 
-.sk-row-title {
-  height: 1.35rem;
-  max-width: 100%;
-}
-
-.sk-row-date {
-  width: 4.5rem;
-  height: 0.45rem;
-}
-
-.sk-row-line {
-  height: 0.45rem;
-}
-
-/* Home */
-.sk-home {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2.75rem;
-  padding: 2.5rem var(--gutter);
-}
-
-.sk-home__mark {
-  width: clamp(80px, 14vw, 140px);
-  height: clamp(52px, 9.2vw, 92px);
-}
-
-.sk-home__body {
-  display: flex;
-  gap: 4rem;
-  width: min(80rem, 100%);
-  margin: 0 auto;
-  flex: 1;
-}
-
-.sk-home__text {
-  display: flex;
-  flex: 1;
-  max-width: 36em;
-  flex-direction: column;
-  gap: 1.1rem;
-  padding-top: 2rem;
-}
-
-.sk-home__text .sk {
-  height: 0.75rem;
-}
-
-.sk-home__side {
-  width: 15rem;
-  gap: 1.8rem;
-  padding-top: 1.4rem;
-}
-
-.sk-home__link {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-}
-
-/* Hub lists */
-.sk-hub {
-  position: absolute;
-  inset: calc(var(--site-chrome) + 2.5rem) 0 var(--site-footer);
-  padding: 0 var(--gutter);
-}
-
-.sk-hub__list {
-  display: flex;
-  width: min(44rem, 100%);
-  flex-direction: column;
-  gap: 1.55rem;
-}
-
-.sk-hub__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 2rem;
-}
-
-.sk-cabinet-row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  margin-bottom: 1.15rem;
-}
-
-.sk-cabinet-rule {
-  width: 2.5rem;
-  height: 1px;
-}
-
-/* Manuscript wheel */
-.sk-wheel {
-  position: absolute;
-  inset: calc(var(--site-chrome) + 2.5rem) 0 var(--site-footer);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 var(--gutter);
-}
-
-.sk-wheel__months {
-  gap: 1.15rem;
-}
-
-.sk-wheel__year {
-  width: 21rem;
-  height: 4.6rem;
-}
-
-.sk-wheel__month {
-  height: 3.8rem;
-}
-
-.sk-wheel__month--one {
-  width: 12rem;
-}
-
-.sk-wheel__month--two {
-  width: 9rem;
-  height: 3.2rem;
-}
-
-.sk-wheel__grid {
-  grid-template-columns: repeat(7, 1.35rem);
-  gap: 0.35rem;
-}
-
-.sk-wheel__cell {
-  width: 1.35rem;
-  height: 1.35rem;
-  border-radius: 1px;
-}
-
-.sk-wheel__card {
-  width: 16rem;
-  height: 9rem;
-  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  transform: rotate(-2deg);
-  animation: none;
-}
-
-/* Tags */
-.sk-tags {
-  position: absolute;
-  inset: calc(var(--site-chrome) + 2.5rem) 0 var(--site-footer);
-  padding: 0 var(--gutter);
-}
-
-.sk-tags__head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
-}
-
-.sk-tags__mark {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.sk-tags__hash {
-  width: 2.05rem;
-  height: 2.05rem;
-}
-
-.sk-tags__title {
-  width: 5.2rem;
-  height: 2rem;
-}
-
-.sk-tags__count {
-  width: 7.5rem;
-  height: 0.5rem;
-  margin-bottom: 0.35rem;
-}
-
-.sk-tags__cloud {
-  position: relative;
-  width: min(100%, 35rem, calc(100dvh - 18rem));
-  aspect-ratio: 1;
-  margin: 1.75rem auto 0;
-}
-
-.sk-tags__word {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  border-radius: 3px;
-}
-
-/* Tag detail */
-.sk-tag {
-  position: absolute;
-  inset: calc(var(--site-chrome) + 1.5rem) 0 0;
-  padding: 1.25rem var(--gutter) 0;
-  overflow: hidden;
-}
-
-.sk-tag__grid {
-}
-
-.sk-tag__side {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.sk-tag__back {
-  width: 3.2rem;
-  height: 0.8rem;
-  margin-bottom: 1.5rem;
-}
-
-.sk-tag__name {
-  width: 10rem;
-  height: 4rem;
-  margin-bottom: 1.2rem;
-}
-
-.sk-tag__meta {
-  width: 6.2rem;
-  height: 0.45rem;
-}
-
-.sk-tag__meta--short {
-  width: 4.8rem;
-}
-
-.sk-tag__entries {
-  display: flex;
-  flex-direction: column;
-  gap: 1.4rem;
-  padding-bottom: 4rem;
-}
-
-.sk-tag__entry {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.sk-tag__entry-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 2rem;
-}
-
-/* Article / plain */
 .sk-topbar {
   position: absolute;
   top: 0;
-  left: 0;
   right: 0;
-  height: var(--site-chrome);
+  left: 0;
   display: flex;
+  height: var(--site-chrome);
   align-items: center;
   justify-content: space-between;
   padding: 0 var(--gutter);
@@ -694,23 +260,17 @@ const cloudBlobs = [
   gap: 1rem;
 }
 
-.sk-plain {
+.sk-main {
   position: absolute;
   inset: var(--site-chrome) 0 0;
-  padding: 3rem var(--gutter) 0;
+  padding: 0 var(--gutter);
   overflow: hidden;
 }
 
-.sk-plain__title {
-  width: 52%;
-  height: clamp(1.85rem, 3.6vw, 2.75rem);
-  margin-bottom: 1.8rem;
-}
-
-.sk-plain__lines {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+.sk-article {
+  position: absolute;
+  inset: var(--site-chrome) 0 0;
+  overflow: hidden;
 }
 
 .sk-toc {
@@ -731,12 +291,6 @@ const cloudBlobs = [
   width: 1.15rem;
 }
 
-.sk-article {
-  position: absolute;
-  inset: var(--site-chrome) 0 0;
-  overflow: hidden;
-}
-
 .sk-article__rule {
   width: 7.5rem;
   height: 2px;
@@ -749,131 +303,37 @@ const cloudBlobs = [
   border-radius: 2px;
 }
 
-/* Contact */
-.sk-contact {
+.sk-plain {
   position: absolute;
   inset: var(--site-chrome) 0 0;
   padding: 3rem var(--gutter) 0;
-}
-
-.sk-contact__grid {
-}
-
-.sk-contact__text {
-  display: flex;
-  max-width: 38rem;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.sk-contact__title {
-  width: 8rem;
-  height: 2.6rem;
-}
-
-.sk-contact__rule {
-  width: 4.5rem;
-  height: 1px;
-}
-
-.sk-contact__para {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  margin-top: 1.1rem;
-}
-
-.sk-contact__links {
-  gap: 1.55rem;
-  padding-top: 1rem;
-}
-
-.sk-contact__link {
-  width: 7.5rem;
-  height: 0.85rem;
-}
-
-/* CV */
-.sk-cv {
-  position: absolute;
-  inset: var(--site-chrome) 0 0;
-  padding: 1.5rem var(--gutter) 0;
   overflow: hidden;
 }
 
-.sk-cv__sheet {
-  display: flex;
-  width: min(52rem, 100%);
-  height: calc(100% - 1.5rem);
-  margin: 0 auto;
-  flex-direction: column;
-  gap: 2rem;
-  padding: 3rem;
-  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+.sk-plain__title {
+  width: 52%;
+  max-width: 100%;
+  height: clamp(1.85rem, 3.6vw, 2.75rem);
+  margin-bottom: 1.8rem;
 }
 
-.sk-cv__head {
-  display: flex;
-  gap: 3rem;
-}
-
-.sk-cv__intro {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.sk-cv__logo {
-  width: 8rem;
-  height: 5rem;
-  margin-bottom: 0.5rem;
-}
-
-.sk-cv__now {
-  width: 12rem;
-  gap: 0.8rem;
-  padding-top: 1rem;
-}
-
-.sk-cv__now-title {
-  width: 6rem;
-  height: 0.8rem;
-  margin-bottom: 0.6rem;
-}
-
-.sk-cv__rule {
-  width: 100%;
-  height: 1px;
-}
-
-.sk-cv__section {
+.sk-plain__lines {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
-.sk-cv__section-title {
-  width: 7rem;
-  height: 1rem;
-}
-
-.sk-paragraph-line,
-.sk-plain__title,
-.sk-tag__name,
-.sk-home__mark,
-.sk-wheel__year,
-.sk-wheel__month,
-.sk-tags__title,
-.sk-contact__title,
-.sk-cv__logo {
+.sk-paragraph-line {
+  width: 88%;
   max-width: 100%;
+  height: 0.62rem;
 }
 
 @keyframes sk-pulse {
   from {
     opacity: 0.55;
   }
+
   to {
     opacity: 1;
   }

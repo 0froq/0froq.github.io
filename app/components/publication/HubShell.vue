@@ -4,10 +4,12 @@ withDefaults(
     title?: string
     axis?: 'list' | 'wheel'
     fan?: boolean
+    skeleton?: boolean
   }>(),
   {
     axis: 'list',
     fan: false,
+    skeleton: false,
   },
 )
 
@@ -80,7 +82,10 @@ providePublicationPeek()
         <SiteTrackFade edge="top" />
         <SiteTrackFade edge="bottom" />
       </div>
-      <PublicationManuscriptFan v-if="fan" />
+      <PublicationManuscriptFan
+        v-if="fan"
+        :skeleton="skeleton"
+      />
       <PublicationHubPeekRail
         v-else
         :axis="axis"

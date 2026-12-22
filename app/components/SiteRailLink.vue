@@ -11,12 +11,24 @@ const props = withDefaults(
     hoverInk?: 'underline' | 'mark'
     voice?: 'italic' | 'roman'
     size?: 'display' | 'chrome'
+    skeleton?: boolean
   }>(),
   {
     voice: 'italic',
     size: 'display',
+    skeleton: false,
   },
 )
+
+const skeletonLabelWidth = computed(
+  () => `${Math.max(2.5, props.label.length * 0.52).toFixed(1)}em`,
+)
+const skeletonNoteWidths = computed(() => {
+  const length = props.note?.length ?? 0
+  if (!length) return []
+  if (length > 30) return ['100%', `${Math.max(3, Math.min(14, (length - 30) * 0.5)).toFixed(1)}em`]
+  return [`${Math.max(2, Math.min(15, length * 0.5)).toFixed(1)}em`]
+})
 
 const labelRef = ref<HTMLElement | null>(null)
 const hoverKind = computed(() => props.hoverInk ?? props.ink ?? 'underline')
@@ -65,14 +77,20 @@ const isExternal = computed(() => props.to.startsWith('http'))
       :data-size="size"
       :data-voice="voice"
     >
-      {{ label }}
-      <span
-        v-if="isExternal"
-        un-i-solar-arrow-to-top-left-line-duotone
-        un-inline-block
-        un-text-base
-        aria-hidden="true"
+      <SkeletonText
+        v-if="skeleton"
+        :style="{ width: skeletonLabelWidth }"
       />
+      <span v-else>
+        {{ label }}
+        <span
+          v-if="isExternal"
+          un-i-solar-arrow-to-top-left-line-duotone
+          un-inline-block
+          un-text-base
+          aria-hidden="true"
+        />
+      </span>
     </span>
     <span
       v-if="note"
@@ -82,7 +100,17 @@ const isExternal = computed(() => props.to.startsWith('http'))
       un-tracking-wide
       un-leading-snug
     >
-      {{ note }}
+      <span
+        v-if="skeleton"
+        class="block"
+      >
+        <SkeletonText
+          v-for="(width, i) in skeletonNoteWidths"
+          :key="i"
+          :style="{ width }"
+        />
+      </span>
+      <span v-else>{{ note }}</span>
     </span>
   </NuxtLink>
 </template>

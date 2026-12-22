@@ -5,11 +5,13 @@ const props = withDefaults(
     side?: 'left' | 'right'
     size?: 'base' | 'sm'
     tone?: 'accent' | 'ink'
+    skeleton?: boolean
   }>(),
   {
     side: 'right',
     size: 'base',
     tone: 'accent',
+    skeleton: false,
   },
 )
 
@@ -17,6 +19,7 @@ const left = computed(() => props.side === 'left')
 const compact = computed(() => props.size === 'sm')
 const mark = computed(() => (props.tone === 'ink' ? 'ink' : 'colored-ink'))
 const markVar = computed(() => `var(--${mark.value})`)
+const skeletonWidth = computed(() => `${Math.max(2.5, props.title.length * 0.5).toFixed(1)}em`)
 const fadeToLine = computed(() => `linear-gradient(to right, ${markVar.value}, var(--line))`)
 const fadeFromLine = computed(() => `linear-gradient(to right, var(--line), ${markVar.value})`)
 const fadeLineIn = computed(
@@ -46,7 +49,11 @@ const fadeLineOut = computed(
         un-shrink-0
         :style="{ background: markVar }"
       />
-      {{ title }}
+      <SkeletonText
+        v-if="skeleton"
+        :style="{ width: skeletonWidth }"
+      />
+      <template v-else>{{ title }}</template>
       <span
         aria-hidden="true"
         un-flex
@@ -103,7 +110,11 @@ const fadeLineOut = computed(
           :style="{ background: fadeFromLine }"
         />
       </span>
-      {{ title }}
+      <SkeletonText
+        v-if="skeleton"
+        :style="{ width: skeletonWidth }"
+      />
+      <template v-else>{{ title }}</template>
       <span
         aria-hidden="true"
         un-w-4
