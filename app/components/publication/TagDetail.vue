@@ -68,19 +68,17 @@ function excerptOf(entry: LayerEntry) {
           class="detail-layout grid grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)] gap-x-20 gap-y-10 max-lg:grid-cols-1"
         >
           <aside class="detail-side self-start lg:sticky lg:top-[1.25rem]">
-            <NuxtLink
-              to="/tags"
-              class="group/back mb-7 inline-flex items-center gap-[0.45rem] font-serif text-base leading-none text-muted italic no-underline transition-colors duration-150 hover:text-colored-ink focus-visible:text-colored-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
+            <span
+              class="group/back mb-7 inline-flex items-center gap-[0.45rem] font-serif text-base leading-none text-muted italic no-underline"
             >
               <InkArrow
-                class="transition-transform duration-200 group-hover/back:-translate-x-[0.16em] group-focus-visible/back:-translate-x-[0.16em]"
                 seed="tags-back"
                 dir="left"
                 label=""
                 aria-hidden="true"
               />
-              <span>tags</span>
-            </NuxtLink>
+              <SkeletonText class="w-[2.2rem]" />
+            </span>
 
             <h1
               class="detail-display m-0 flex items-center gap-[0.12em] font-serif font-normal leading-[0.82] tracking-[-0.02em] text-ink italic"
@@ -100,36 +98,34 @@ function excerptOf(entry: LayerEntry) {
                   stroke-linejoin="round"
                 />
               </svg>
-              <span class="break-words">{{ tag }}</span>
+              <SkeletonText :style="{ width: skeletonTagWidth }" />
             </h1>
 
             <div class="mt-8 border-t border-line/55 pt-4">
               <p
                 class="m-0 flex items-baseline gap-1.5 font-mono text-[0.65rem] uppercase tracking-[0.12em] text-muted"
               >
-                <span class="text-sm leading-none tracking-normal text-ink/85 tabular-nums">{{
-                  entries.length
-                }}</span>
-                <span>entries</span>
+                <SkeletonText class="w-[4.8rem]" />
               </p>
               <ul class="mt-3 m-0 flex list-none flex-col gap-2 p-0">
                 <li
-                  v-for="section in sectionCounts"
-                  :key="section.slug"
+                  v-for="i in 2"
+                  :key="i"
                   class="flex items-center gap-x-2.5"
                 >
                   <span
-                    class="inline-flex items-center rounded-[2px] border border-line/70 px-1.5 py-[0.12rem] font-mono text-[0.58rem] leading-none tracking-[0.08em] uppercase text-muted"
+                    class="shrink-0 font-mono text-[0.58rem] uppercase leading-none tracking-[0.08em]"
                   >
-                    {{ section.label }}
+                    <SkeletonText class="w-[2.8rem]" />
                   </span>
                   <span
                     class="flex-1 border-b border-dotted border-line/60"
                     aria-hidden="true"
                   />
-                  <span class="shrink-0 font-mono text-xs leading-none text-ink/80 tabular-nums">{{
-                    section.count
-                  }}</span>
+                  <SkeletonBar
+                    width="1rem"
+                    height="0.45rem"
+                  />
                 </li>
               </ul>
             </div>
@@ -155,12 +151,9 @@ function excerptOf(entry: LayerEntry) {
                 </span>
                 <span class="flex shrink-0 items-center justify-self-end gap-x-2">
                   <span
-                    class="inline-flex h-[0.95rem] w-[3.3rem] items-center rounded-[2px] border border-line/70 px-1.5"
+                    class="shrink-0 font-mono text-[0.58rem] uppercase leading-none tracking-[0.08em]"
                   >
-                    <SkeletonBar
-                      width="100%"
-                      height="0.42rem"
-                    />
+                    <SkeletonText class="w-[2.9rem]" />
                   </span>
                   <SkeletonBar
                     width="3.5rem"
@@ -229,7 +222,7 @@ function excerptOf(entry: LayerEntry) {
                 class="flex items-center gap-x-2.5"
               >
                 <span
-                  class="inline-flex items-center rounded-[2px] border border-line/70 px-1.5 py-[0.12rem] font-mono text-[0.58rem] leading-none tracking-[0.08em] uppercase text-muted"
+                  class="shrink-0 font-mono text-[0.58rem] leading-none tracking-[0.08em] uppercase text-muted"
                 >
                   {{ section.label }}
                 </span>
@@ -272,7 +265,7 @@ function excerptOf(entry: LayerEntry) {
                 class="flex shrink-0 items-center justify-self-end gap-x-2 font-mono text-[0.625rem] leading-none text-muted tabular-nums"
               >
                 <span
-                  class="inline-flex items-center rounded-[2px] border border-line/70 px-1.5 py-[0.12rem] text-[0.58rem] leading-none tracking-[0.08em] uppercase transition-colors duration-200 group-hover/entry:border-muted/70 group-hover/entry:text-ink/80"
+                  class="text-[0.58rem] leading-none tracking-[0.08em] uppercase transition-colors duration-200 group-hover/entry:text-ink/80"
                 >
                   {{ item.label }}
                 </span>
