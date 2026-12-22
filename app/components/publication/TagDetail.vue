@@ -34,6 +34,7 @@ const sectionCounts = computed(() =>
   publicationSections
     .map(section => ({
       slug: section.slug,
+      label: section.label,
       count: props.entries.filter(item => item.room === section.slug).length,
     }))
     .filter(section => section.count > 0),
@@ -41,7 +42,7 @@ const sectionCounts = computed(() =>
 
 const titleSize = computed(() => {
   const fit = 17.5 / (0.5 * props.tag.length + 0.68)
-  return `min(${Math.min(5.4, fit).toFixed(2)}rem, 13vw)`
+  return `min(${Math.min(4.4, fit).toFixed(2)}rem, 12vw)`
 })
 
 const skeletonTagWidth = computed(
@@ -67,24 +68,26 @@ function excerptOf(entry: LayerEntry) {
           class="detail-layout grid grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)] gap-x-20 gap-y-10 max-lg:grid-cols-1"
         >
           <aside class="detail-side self-start lg:sticky lg:top-[1.25rem]">
-            <span
-              class="group/back mb-8 inline-flex items-center gap-[0.45rem] font-serif text-base leading-none text-muted italic no-underline"
+            <NuxtLink
+              to="/tags"
+              class="group/back mb-7 inline-flex items-center gap-[0.45rem] font-serif text-base leading-none text-muted italic no-underline transition-colors duration-150 hover:text-colored-ink focus-visible:text-colored-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
             >
               <InkArrow
+                class="transition-transform duration-200 group-hover/back:-translate-x-[0.16em] group-focus-visible/back:-translate-x-[0.16em]"
                 seed="tags-back"
                 dir="left"
                 label=""
                 aria-hidden="true"
               />
-              <SkeletonText class="w-[2.2rem]" />
-            </span>
+              <span>tags</span>
+            </NuxtLink>
 
             <h1
-              class="detail-display m-0 flex items-start gap-[0.1em] font-serif font-normal leading-[0.78] tracking-[-0.02em] text-ink italic"
+              class="detail-display m-0 flex items-center gap-[0.12em] font-serif font-normal leading-[0.82] tracking-[-0.02em] text-ink italic"
               :style="{ fontSize: titleSize }"
             >
               <svg
-                class="hash mt-[0.02em] block h-[0.58em] w-[0.58em] shrink-0 overflow-visible text-colored-ink"
+                class="hash block h-[0.52em] w-[0.52em] shrink-0 overflow-visible text-colored-ink"
                 viewBox="0 0 24 24"
                 aria-hidden="true"
               >
@@ -97,27 +100,39 @@ function excerptOf(entry: LayerEntry) {
                   stroke-linejoin="round"
                 />
               </svg>
-              <SkeletonText :style="{ width: skeletonTagWidth }" />
+              <span class="break-words">{{ tag }}</span>
             </h1>
 
-            <p class="mt-7 mb-0 font-mono text-xs tracking-[0.04em] text-muted tabular-nums">
-              <SkeletonText class="w-[4.5rem]" />
-            </p>
-            <dl
-              class="mt-2.5 mb-0 grid w-fit grid-cols-[auto_auto] gap-x-5 gap-y-1 font-mono text-xs tracking-[0.04em] text-muted tabular-nums"
-            >
-              <template
-                v-for="i in 2"
-                :key="i"
+            <div class="mt-8 border-t border-line/55 pt-4">
+              <p
+                class="m-0 flex items-baseline gap-1.5 font-mono text-[0.65rem] uppercase tracking-[0.12em] text-muted"
               >
-                <dt class="m-0">
-                  <SkeletonText :style="{ width: i === 1 ? '3rem' : '4.2rem' }" />
-                </dt>
-                <dd class="m-0 text-right">
-                  <SkeletonText class="w-[1.2rem]" />
-                </dd>
-              </template>
-            </dl>
+                <span class="text-sm leading-none tracking-normal text-ink/85 tabular-nums">{{
+                  entries.length
+                }}</span>
+                <span>entries</span>
+              </p>
+              <ul class="mt-3 m-0 flex list-none flex-col gap-2 p-0">
+                <li
+                  v-for="section in sectionCounts"
+                  :key="section.slug"
+                  class="flex items-center gap-x-2.5"
+                >
+                  <span
+                    class="inline-flex items-center rounded-[2px] border border-line/70 px-1.5 py-[0.12rem] font-mono text-[0.58rem] leading-none tracking-[0.08em] uppercase text-muted"
+                  >
+                    {{ section.label }}
+                  </span>
+                  <span
+                    class="flex-1 border-b border-dotted border-line/60"
+                    aria-hidden="true"
+                  />
+                  <span class="shrink-0 font-mono text-xs leading-none text-ink/80 tabular-nums">{{
+                    section.count
+                  }}</span>
+                </li>
+              </ul>
+            </div>
           </aside>
 
           <ol class="entries m-0 min-w-0 list-none p-0">
@@ -165,7 +180,7 @@ function excerptOf(entry: LayerEntry) {
         <aside class="detail-side self-start lg:sticky lg:top-[1.25rem]">
           <NuxtLink
             to="/tags"
-            class="group/back mb-8 inline-flex items-center gap-[0.45rem] font-serif text-base leading-none text-muted italic no-underline transition-colors duration-150 hover:text-colored-ink focus-visible:text-colored-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
+            class="group/back mb-7 inline-flex items-center gap-[0.45rem] font-serif text-base leading-none text-muted italic no-underline transition-colors duration-150 hover:text-colored-ink focus-visible:text-colored-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
           >
             <InkArrow
               class="transition-transform duration-200 group-hover/back:-translate-x-[0.16em] group-focus-visible/back:-translate-x-[0.16em]"
@@ -178,11 +193,11 @@ function excerptOf(entry: LayerEntry) {
           </NuxtLink>
 
           <h1
-            class="detail-display m-0 flex items-start gap-[0.1em] font-serif font-normal leading-[0.78] tracking-[-0.02em] text-ink italic"
+            class="detail-display m-0 flex items-center gap-[0.12em] font-serif font-normal leading-[0.82] tracking-[-0.02em] text-ink italic"
             :style="{ fontSize: titleSize }"
           >
             <svg
-              class="hash mt-[0.02em] block h-[0.58em] w-[0.58em] shrink-0 overflow-visible text-colored-ink"
+              class="hash block h-[0.52em] w-[0.52em] shrink-0 overflow-visible text-colored-ink"
               viewBox="0 0 24 24"
               aria-hidden="true"
             >
@@ -198,20 +213,36 @@ function excerptOf(entry: LayerEntry) {
             <span class="break-words">{{ tag }}</span>
           </h1>
 
-          <p class="mt-7 mb-0 font-mono text-xs tracking-[0.04em] text-muted tabular-nums">
-            {{ entries.length }} entries
-          </p>
-          <dl
-            class="mt-2.5 mb-0 grid w-fit grid-cols-[auto_auto] gap-x-5 gap-y-1 font-mono text-xs tracking-[0.04em] text-muted tabular-nums"
-          >
-            <template
-              v-for="section in sectionCounts"
-              :key="section.slug"
+          <div class="mt-8 border-t border-line/55 pt-4">
+            <p
+              class="m-0 flex items-baseline gap-1.5 font-mono text-[0.65rem] uppercase tracking-[0.12em] text-muted"
             >
-              <dt class="m-0">{{ section.slug }}</dt>
-              <dd class="m-0 text-right">{{ section.count }}</dd>
-            </template>
-          </dl>
+              <span class="text-sm leading-none tracking-normal text-ink/85 tabular-nums">{{
+                entries.length
+              }}</span>
+              <span>entries</span>
+            </p>
+            <ul class="mt-3 m-0 flex list-none flex-col gap-2 p-0">
+              <li
+                v-for="section in sectionCounts"
+                :key="section.slug"
+                class="flex items-center gap-x-2.5"
+              >
+                <span
+                  class="inline-flex items-center rounded-[2px] border border-line/70 px-1.5 py-[0.12rem] font-mono text-[0.58rem] leading-none tracking-[0.08em] uppercase text-muted"
+                >
+                  {{ section.label }}
+                </span>
+                <span
+                  class="flex-1 border-b border-dotted border-line/60"
+                  aria-hidden="true"
+                />
+                <span class="shrink-0 font-mono text-xs leading-none text-ink/80 tabular-nums">{{
+                  section.count
+                }}</span>
+              </li>
+            </ul>
+          </div>
         </aside>
 
         <ol class="entries m-0 min-w-0 list-none p-0">
