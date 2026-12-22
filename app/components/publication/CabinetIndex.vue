@@ -75,8 +75,9 @@ function cabinetTouched(item: LayerEntry) {
               <span
                 class="text-xl text-ink/90 leading-snug tracking-tight min-w-0 md:text-2xl"
                 un-font-serif
+                :style="{ width: row[0] }"
               >
-                <SkeletonText :style="{ width: row[0] }" />
+                <SkeletonText />
               </span>
               <span class="text-xs text-muted tracking-wide shrink-0 tabular-nums font-mono">
                 <SkeletonText class="w-[4.5rem]" />
