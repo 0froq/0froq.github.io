@@ -15,12 +15,15 @@ const props = withDefaults(
 )
 
 const skeletonRows = [
-  ['54%', '86%'],
-  ['38%', '74%'],
-  ['62%', '90%'],
-  ['45%', '78%'],
-  ['50%', '84%'],
-  ['34%', '68%'],
+  ['9.5rem', '86%'],
+  ['7.5rem', '74%'],
+  ['11rem', '90%'],
+  ['8rem', '78%'],
+  ['10rem', '84%'],
+  ['6.5rem', '68%'],
+  ['9rem', '80%'],
+  ['8.5rem', '72%'],
+  ['11.5rem', '88%'],
 ]
 
 const route = useRoute()
@@ -123,22 +126,31 @@ function excerptOf(entry: LayerEntry) {
               :key="i"
             >
               <div
-                class="group/entry grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-8 py-3.5 no-underline max-md:grid-cols-1"
+                class="group/entry grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-1 no-underline max-md:gap-x-3"
               >
-                <span
-                  class="col-start-1 row-start-1 min-w-0 font-serif text-[1.45rem] leading-[1.15] tracking-[-0.01em] text-ink/90"
-                >
-                  <SkeletonText :style="{ width: row[0] }" />
+                <span class="flex min-w-0 items-baseline gap-x-2.5">
+                  <span class="min-w-0 font-serif text-[1.02rem] leading-[1.22] tracking-[-0.01em]">
+                    <SkeletonText :style="{ width: row[0] }" />
+                  </span>
+                  <span
+                    class="hidden min-w-0 flex-1 font-serif text-[0.78rem] leading-snug sm:block"
+                  >
+                    <SkeletonText :style="{ width: row[1] }" />
+                  </span>
                 </span>
-                <span
-                  class="col-start-2 row-start-1 justify-self-end font-mono text-[0.6875rem] tracking-[0.04em] text-muted tabular-nums whitespace-nowrap max-md:col-start-1 max-md:row-start-2 max-md:mt-1 max-md:justify-self-start"
-                >
-                  <SkeletonText class="w-[4.5rem]" />
-                </span>
-                <span
-                  class="col-span-2 row-start-2 mt-1.5 block truncate font-serif text-[0.95rem] leading-relaxed text-muted/85 max-md:col-span-1 max-md:row-start-3 max-md:mt-1"
-                >
-                  <SkeletonText :style="{ width: row[1] }" />
+                <span class="flex shrink-0 items-center justify-self-end gap-x-2">
+                  <span
+                    class="inline-flex h-[0.95rem] w-[3.3rem] items-center rounded-[2px] border border-line/70 px-1.5"
+                  >
+                    <SkeletonBar
+                      width="100%"
+                      height="0.42rem"
+                    />
+                  </span>
+                  <SkeletonBar
+                    width="3.5rem"
+                    height="0.45rem"
+                  />
                 </span>
               </div>
             </li>
@@ -209,27 +221,37 @@ function excerptOf(entry: LayerEntry) {
           >
             <NuxtLink
               :to="item.entry.path"
-              class="group/entry grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-8 py-3.5 no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2 max-md:grid-cols-1"
+              class="group/entry grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-1 no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2 max-md:gap-x-3"
               @click="remember(route.fullPath)"
             >
-              <span
-                class="col-start-1 row-start-1 min-w-0 font-serif text-[1.45rem] leading-[1.15] tracking-[-0.01em] text-ink/90 transition-colors duration-200 group-hover/entry:text-colored-ink group-focus-visible/entry:text-colored-ink"
-              >
-                {{ item.entry.title }}
-              </span>
-              <span
-                class="col-start-2 row-start-1 justify-self-end font-mono text-[0.6875rem] tracking-[0.04em] text-muted tabular-nums whitespace-nowrap max-md:col-start-1 max-md:row-start-2 max-md:mt-1 max-md:justify-self-start"
-              >
-                <span class="uppercase tracking-[0.09em]">{{ item.label }}</span
-                ><template v-if="item.entry.created">
-                  · {{ issueDate(item.entry.created) }}</template
+              <span class="flex min-w-0 items-baseline gap-x-2.5">
+                <span
+                  class="min-w-0 font-serif text-[1.02rem] leading-[1.22] tracking-[-0.01em] text-ink/90 transition-colors duration-200 group-hover/entry:text-colored-ink group-focus-visible/entry:text-colored-ink"
                 >
+                  {{ item.entry.title }}
+                </span>
+                <span
+                  v-if="excerptOf(item.entry)"
+                  class="hidden min-w-0 flex-1 truncate font-serif text-[0.78rem] leading-snug text-muted/70 transition-colors duration-200 group-hover/entry:text-muted sm:block"
+                >
+                  {{ excerptOf(item.entry) }}
+                </span>
               </span>
               <span
-                v-if="excerptOf(item.entry)"
-                class="col-span-2 row-start-2 mt-1.5 block truncate font-serif text-[0.95rem] leading-relaxed text-muted/85 max-md:col-span-1 max-md:row-start-3 max-md:mt-1"
+                class="flex shrink-0 items-center justify-self-end gap-x-2 font-mono text-[0.625rem] leading-none text-muted tabular-nums"
               >
-                {{ excerptOf(item.entry) }}
+                <span
+                  class="inline-flex items-center rounded-[2px] border border-line/70 px-1.5 py-[0.12rem] text-[0.58rem] leading-none tracking-[0.08em] uppercase transition-colors duration-200 group-hover/entry:border-muted/70 group-hover/entry:text-ink/80"
+                >
+                  {{ item.label }}
+                </span>
+                <time
+                  v-if="item.entry.created"
+                  class="whitespace-nowrap tracking-[0.04em]"
+                  :datetime="item.entry.created"
+                >
+                  {{ issueDate(item.entry.created) }}
+                </time>
               </span>
             </NuxtLink>
           </li>
