@@ -11,9 +11,11 @@ interface TocItem {
 
 const items = ref<TocItem[]>([])
 const activeId = ref('')
-const marqueeId = ref('')
-const marqueeDist = ref(0)
-const marqueeDuration = ref(0)
+const hoverMarquee = ref<{ id: string; dist: number; duration: number } | null>(null)
+const autoMarquee = ref<{ id: string; dist: number; duration: number } | null>(null)
+const marqueeId = computed(() => (hoverMarquee.value ?? autoMarquee.value)?.id ?? '')
+const marqueeDist = computed(() => (hoverMarquee.value ?? autoMarquee.value)?.dist ?? 0)
+const marqueeDuration = computed(() => (hoverMarquee.value ?? autoMarquee.value)?.duration ?? 0)
 const open = ref(false)
 const openerRef = ref<HTMLButtonElement | null>(null)
 const navRef = ref<HTMLElement | null>(null)
@@ -91,7 +93,10 @@ function tocIndent(li: HTMLElement | null | undefined) {
 
 function refresh() {
   collect()
-  nextTick(measureRail)
+  nextTick(() => {
+    measureRail()
+    updateAutoMarquee()
+  })
 }
 
 function go(item: TocItem) {
@@ -112,6 +117,40 @@ function getLabelText(ev: MouseEvent) {
   return li?.querySelector<HTMLElement>('.issue-toc-label-text')
 }
 
+function visibleLabelWidth(item: TocItem, label: HTMLElement) {
+  if (wide.value) {
+    // The rail, not the label mid-expansion, is what the text will be seen through.
+    const rail = railWidth.value || measureRail()
+    return rail ? Math.max(0, rail - tocIndent(label.closest('li'))) : label.clientWidth
+  }
+  return Math.min(320, window.innerWidth - 48)
+}
+
+function marqueeInfo(item: TocItem, text: HTMLElement, label: HTMLElement) {
+  const overflow = text.scrollWidth - visibleLabelWidth(item, label)
+  if (!(overflow > 0)) return null
+  // Slide past the end by one ramp, so the tail clears the end fade when it stops.
+  const dist = overflow + 32
+  // Travel time as before, stretched so the dwell at both ends grows with it.
+  return { id: item.id, dist, duration: Math.max(1.6, overflow / 40) * 1.9 }
+}
+
+function updateAutoMarquee() {
+  if (!(wide.value || open.value) || !activeId.value || !navRef.value) {
+    autoMarquee.value = null
+    return
+  }
+  const item = items.value.find(entry => entry.id === activeId.value)
+  const li = item
+    ? [...navRef.value.querySelectorAll<HTMLElement>('[data-toc-id]')].find(
+        node => node.dataset.tocId === item.id,
+      )
+    : undefined
+  const text = li?.querySelector<HTMLElement>('.issue-toc-label-text')
+  const label = text?.parentElement
+  autoMarquee.value = item && text && label ? marqueeInfo(item, text, label) : null
+}
+
 function onItemEnter(item: TocItem, ev: MouseEvent) {
   if (!(wide.value || open.value)) return
   const text = getLabelText(ev)
@@ -119,25 +158,18 @@ function onItemEnter(item: TocItem, ev: MouseEvent) {
   if (!text || !label) return
   text.style.transition = ''
   text.style.transform = ''
-  // The rail, not the label mid-expansion, is what the text will be seen through.
-  const rail = railWidth.value || measureRail()
-  const visible = rail ? rail - tocIndent(label.closest('li')) : label.clientWidth
-  const overflow = text.scrollWidth - visible
-  if (!(overflow > 0)) return
-  marqueeId.value = item.id
-  // Slide past the end by one ramp, so the tail clears the end fade when it stops.
-  marqueeDist.value = overflow + 32
-  // Travel time as before, stretched so the dwell at both ends grows with it.
-  marqueeDuration.value = Math.max(1.6, overflow / 40) * 1.9
+  const info = marqueeInfo(item, text, label)
+  hoverMarquee.value = info
 }
 
 async function onItemLeave(item: TocItem, ev: MouseEvent) {
   const text = getLabelText(ev)
-  const leaving = text && item.id === marqueeId.value ? text : null
-  // The marquee animation wins over inline styles, so drop it before easing back.
-  const shift = leaving ? currentShift(leaving) : 0
-  marqueeId.value = ''
+  const wasHover = hoverMarquee.value?.id === item.id
+  if (wasHover) hoverMarquee.value = null
+  const leaving = wasHover && text && autoMarquee.value?.id !== item.id ? text : null
   if (!leaving) return
+  // The marquee animation wins over inline styles, so drop it before easing back.
+  const shift = currentShift(leaving)
   await nextTick()
   leaving.style.transition = 'none'
   leaving.style.transform = `translateX(${shift}px)`
@@ -219,28 +251,48 @@ function bindWheel(on: boolean) {
   if (on) window.addEventListener('wheel', onWheel, { passive: false, capture: true })
 }
 
-watch(open, isOpen => bindWheel(isOpen && !wide.value))
+function onResize() {
+  measureRail()
+  updateAutoMarquee()
+}
+
+watch(open, isOpen => {
+  bindWheel(isOpen && !wide.value)
+  nextTick(updateAutoMarquee)
+})
+
+watch(activeId, () => nextTick(updateAutoMarquee))
 
 watch([wide, listed], () => {
   compact.value = !wide.value
   if (wide.value || !listed.value) open.value = false
+  nextTick(updateAutoMarquee)
 })
 
 onMounted(() => {
   compact.value = !wide.value
   nextTick(refresh)
+  document.fonts?.ready.then(() => {
+    measureRail()
+    updateAutoMarquee()
+  })
   window.addEventListener('scroll', onScrollFallback, { passive: true })
-  window.addEventListener('resize', measureRail, { passive: true })
+  window.addEventListener('resize', onResize, { passive: true })
   window.addEventListener('keydown', onKeydown)
   document.addEventListener('pointerdown', onPointerDown, true)
 })
 
-watch(wide, () => nextTick(measureRail))
+watch(wide, () =>
+  nextTick(() => {
+    measureRail()
+    updateAutoMarquee()
+  }),
+)
 
 onUnmounted(() => {
   observer?.disconnect()
   window.removeEventListener('scroll', onScrollFallback)
-  window.removeEventListener('resize', measureRail)
+  window.removeEventListener('resize', onResize)
   window.removeEventListener('keydown', onKeydown)
   document.removeEventListener('pointerdown', onPointerDown, true)
   bindWheel(false)
