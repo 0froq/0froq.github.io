@@ -22,13 +22,8 @@ const cabinetRows = [
   ['38%', '90%', '70%'],
   ['48%', '76%', '52%'],
 ]
-const articleMeta = ['4.5rem', '4rem', '3.5rem', '4.4rem']
 const plainLines = ['94%', '88%', '96%', '91%', '84%', '90%', '70%']
-const articleParas = [
-  ['94%', '78%'],
-  ['96%', '90%', '64%'],
-  ['92%', '86%', '70%', '46%'],
-]
+const skeletonEntry: LayerEntry = { path: '/', title: '' }
 const tagEntryWidths = [
   ['54%', '86%'],
   ['38%', '74%'],
@@ -219,7 +214,7 @@ const cloudBlobs = [
       </div>
     </template>
 
-    <!-- Article pages: vertical meta, headings, figures and left TOC ticks -->
+    <!-- Article pages: reuse the reading layout and prose elements -->
     <template v-else-if="kind === 'article'">
       <div class="sk-topbar">
         <span class="sk sk-topbar__back" />
@@ -232,57 +227,59 @@ const cloudBlobs = [
         />
       </div>
       <div class="sk-article">
-        <div
-          class="mx-auto flex w-[min(50rem,calc(100%-2*var(--gutter)))] flex-col max-md:w-[min(50rem,calc(100%-2rem))] lg:w-[min(62.5rem,calc(100%-2*var(--gutter)))]"
+        <IssueReading
+          :entry="skeletonEntry"
+          skeleton
         >
-          <div class="sk-article__mast">
-            <span class="sk sk-article__title" />
-            <div class="sk-article__info">
-              <div class="sk-article__meta">
-                <span
-                  v-for="(w, i) in articleMeta"
-                  :key="i"
-                  class="sk sk-article__meta-row"
-                  :style="{ width: w }"
-                />
-              </div>
-              <span class="sk sk-article__tagrule" />
-              <div class="sk-article__tags">
-                <span class="sk sk-tag-mark" />
-                <span class="sk sk-tag-word" />
-              </div>
+          <div aria-hidden="true">
+            <p>
+              <SkeletonText class="w-[94%]" />
+              <SkeletonText class="w-[78%]" />
+            </p>
+            <div
+              role="separator"
+              un-flex
+              un-h-2
+              un-items-center
+              un-justify-center
+              un-my-12
+              un-text-muted
+            >
+              <span class="sk sk-article__rule" />
             </div>
+            <p>
+              <SkeletonText class="w-[46%]" />
+            </p>
+            <h2>
+              <SkeletonText class="w-[42%]" />
+            </h2>
+            <p>
+              <SkeletonText class="w-[96%]" />
+              <SkeletonText class="w-[90%]" />
+              <SkeletonText class="w-[64%]" />
+            </p>
+            <p>
+              <figure class="prose-figure">
+                <span class="sk sk-article__figure" />
+              </figure>
+            </p>
+            <p>
+              <SkeletonText class="w-[92%]" />
+              <SkeletonText class="w-[86%]" />
+              <SkeletonText class="w-[70%]" />
+              <SkeletonText class="w-[46%]" />
+            </p>
+            <h2>
+              <SkeletonText class="w-[36%]" />
+            </h2>
+            <p>
+              <SkeletonText class="w-[94%]" />
+              <SkeletonText class="w-[88%]" />
+              <SkeletonText class="w-[72%]" />
+              <SkeletonText class="w-[52%]" />
+            </p>
           </div>
-          <div class="sk-article__prose">
-            <div class="sk-article__para">
-              <span
-                v-for="(w, i) in articleParas[0]"
-                :key="i"
-                class="sk sk-paragraph-line"
-                :style="{ width: w }"
-              />
-            </div>
-            <span class="sk sk-article__rule" />
-            <span class="sk sk-article__heading" />
-            <div class="sk-article__para">
-              <span
-                v-for="(w, i) in articleParas[1]"
-                :key="i"
-                class="sk sk-paragraph-line"
-                :style="{ width: w }"
-              />
-            </div>
-            <div class="sk sk-article__figure" />
-            <div class="sk-article__para">
-              <span
-                v-for="(w, i) in articleParas[2]"
-                :key="i"
-                class="sk sk-paragraph-line"
-                :style="{ width: w }"
-              />
-            </div>
-          </div>
-        </div>
+        </IssueReading>
       </div>
     </template>
 
@@ -362,8 +359,8 @@ const cloudBlobs = [
     <template v-else>
       <span class="sk-sig sk" />
       <div class="sk-plain">
-        <span class="sk sk-article__title" />
-        <div class="sk-article__lines">
+        <span class="sk sk-plain__title" />
+        <div class="sk-plain__lines">
           <span
             v-for="(w, i) in plainLines"
             :key="i"
@@ -704,8 +701,16 @@ const cloudBlobs = [
   overflow: hidden;
 }
 
-.sk-plain .sk-article__title {
+.sk-plain__title {
+  width: 52%;
+  height: clamp(1.85rem, 3.6vw, 2.75rem);
   margin-bottom: 1.8rem;
+}
+
+.sk-plain__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .sk-toc {
@@ -729,94 +734,18 @@ const cloudBlobs = [
 .sk-article {
   position: absolute;
   inset: var(--site-chrome) 0 0;
-  padding: 2rem 0 0;
   overflow: hidden;
 }
 
-.sk-article__mast {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: clamp(1.5rem, 3vw, 2.25rem);
-  margin-bottom: 2.5rem;
-}
-
-.sk-article__title {
-  width: 52%;
-  height: clamp(1.85rem, 3.6vw, 2.75rem);
-}
-
-.sk-article__info {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.85rem;
-}
-
-.sk-article__meta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-}
-
-.sk-article__meta-row {
-  height: 0.45rem;
-}
-
-.sk-article__tagrule {
-  width: 2.25rem;
-  height: 1px;
-}
-
-.sk-article__tags {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.sk-tag-mark {
-  width: 0.65rem;
-  height: 0.65rem;
-}
-
-.sk-tag-word {
-  width: 3.2rem;
-  height: 0.5rem;
-}
-
-.sk-article__prose {
-  display: flex;
-  width: 100%;
-  max-width: 50rem;
-  flex-direction: column;
-  gap: 1.35rem;
-}
-
-.sk-article__para {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.sk-paragraph-line {
-  height: 0.62rem;
-  width: 88%;
-}
-
 .sk-article__rule {
-  width: 6rem;
-  height: 1px;
-  margin: 0.45rem auto;
-}
-
-.sk-article__heading {
-  width: 46%;
-  height: 1.55rem;
+  width: 7.5rem;
+  height: 2px;
 }
 
 .sk-article__figure {
-  width: 78%;
-  aspect-ratio: 1.9;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3124 / 1664;
   border-radius: 2px;
 }
 
@@ -930,7 +859,7 @@ const cloudBlobs = [
 }
 
 .sk-paragraph-line,
-.sk-article__title,
+.sk-plain__title,
 .sk-tag__name,
 .sk-home__mark,
 .sk-wheel__year,

@@ -1,9 +1,15 @@
 <script setup lang="ts">
-defineProps<{
-  entry: LayerEntry
-}>()
-
 const route = useRoute()
+
+const props = withDefaults(
+  defineProps<{
+    entry: LayerEntry
+    skeleton?: boolean
+  }>(),
+  {
+    skeleton: false,
+  },
+)
 </script>
 
 <template>
@@ -14,20 +20,24 @@ const route = useRoute()
     un-pt-8
     un-pb-16
   >
-    <TableOfContents />
+    <TableOfContents v-if="!props.skeleton" />
     <div
       class="issue-read__stage mx-auto w-[min(var(--read-prose),calc(100%-2*var(--gutter)))] lg:w-[min(var(--read-stage),calc(100%-2*var(--gutter)))] max-md:w-[min(var(--read-prose),calc(100%-2rem))]"
     >
       <IssueEntryHead
         class="issue-read__mast"
         :entry="entry"
+        :skeleton="props.skeleton"
         variant="article"
         un-flex
         un-flex-col
         un-items-start
         un-gap="[clamp(1.5rem,3vw,2.25rem)] max-md:[1.1rem]"
       >
-        <template #meta-after>
+        <template
+          v-if="!props.skeleton"
+          #meta-after
+        >
           <PagePresenceHint :page-path="route.path" />
           <SiteLikeButton
             people
@@ -51,6 +61,7 @@ const route = useRoute()
           <slot />
         </div>
         <aside
+          v-if="!props.skeleton"
           class="issue-read__rail hidden lg:block"
           aria-label="Margin"
           un-relative
