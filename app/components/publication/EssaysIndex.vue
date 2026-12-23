@@ -1,5 +1,5 @@
 <script setup lang="ts">
-withDefaults(
+const props = withDefaults(
   defineProps<{
     items: LayerEntry[]
     skeleton?: boolean
@@ -9,13 +9,26 @@ withDefaults(
   },
 )
 
-const essayWidths = ['58%', '74%', '66%', '52%', '79%', '61%', '48%', '70%', '56%', '64%', '54%']
+const restWidths = ['46%', '62%', '54%', '41%', '70%', '49%', '58%', '37%', '65%', '52%', '44%']
+
+const latest = computed(() => props.items[0] ?? null)
+const rest = computed(() => props.items.slice(1))
+const latestDate = computed(() => issueDate(latest.value?.created))
+const lede = computed(() => latest.value?.description?.trim() || latest.value?.slip?.trim() || '')
+const latestWords = computed(() => {
+  const words = latest.value?.words
+  return words ? `${formatCompact(words)} words` : ''
+})
+
+const { remember } = useIssueArticleReturn()
+const route = useRoute()
 </script>
 
 <template>
   <PublicationHubShell
     class="essays-index"
     title="Essays"
+    wide
   >
     <p
       v-if="!skeleton && !items.length"
@@ -27,101 +40,205 @@ const essayWidths = ['58%', '74%', '66%', '52%', '79%', '61%', '48%', '70%', '56
       Nothing visible here yet.
     </p>
 
-    <ol
+    <div
       v-else
-      un-m-0
-      un-p-0
-      un-list-none
-      un-w-full
+      un-grid
+      un-grid-cols-1
+      un-items-start
+      un-gap-y-10
+      un-lg="grid-cols-[minmax(0,24rem)_minmax(0,34rem)] gap-x-20 gap-y-0"
     >
-      <template v-if="skeleton">
-        <li
-          v-for="(width, i) in essayWidths"
-          :key="i"
-        >
-          <div
-            class="group/row ink-host"
-            un-relative
-            un-p-block-2
-            un-pl-12
-            un-pr-4
-            un-grid
-            un-grid-cols="[minmax(0,1fr)_auto]"
-            un-gap-x-8
-            un-gap-y-2
-            un-items-baseline
-            un-py-0
-            un-text-inherit
-            un-decoration-none
-          >
-            <span
-              un-min-w-0
-              un-font-serif
-              un-leading="[1.12]"
-              un-tracking-tight
-              un-text="xl md:2xl"
-            >
-              <SkeletonText :style="{ width }" />
-            </span>
-            <span
-              un-shrink-0
-              un-font-mono
-              un-text="xs muted"
-              un-tracking-wide
-              un-tabular-nums
-            >
-              <SkeletonText class="w-[4.5rem]" />
-            </span>
-          </div>
-        </li>
-      </template>
-      <li
-        v-for="item in items"
-        v-else
-        :key="item.path"
+      <section
+        v-if="skeleton || latest"
+        un-self-start
+        un-lg="sticky top-0"
       >
-        <PublicationEntryLink
-          v-slot="{ shown }"
-          :entry="item"
-          class="group/row ink-host"
-          data-ink-frame
-          un-grid
-          un-grid-cols="[minmax(0,1fr)_auto]"
-          un-gap-x-8
-          un-gap-y-2
-          un-items-baseline
-          un-py-0
-          un-text-inherit
-          un-decoration-none
+        <p
+          un-m-0
+          un-font-mono
+          un-text="[0.62rem] muted"
+          un-leading-none
+          un-tracking="[0.14em]"
+          un-uppercase
+          un-tabular-nums
         >
-          <span
-            un-min-w-0
+          <template v-if="skeleton">
+            <SkeletonText class="w-[7.2rem]" />
+          </template>
+          <template v-else>
+            Latest<template v-if="latestDate"> · {{ latestDate }}</template>
+          </template>
+        </p>
+
+        <template v-if="skeleton">
+          <p
+            un-m-0
+            un-mt-4
             un-font-serif
-            un-leading="[1.12]"
+            un-text="[2.5rem] lg:text-[3.1rem]"
+            un-leading="[1.08]"
             un-tracking-tight
-            un-text="
-            xl md:2xl ink/90 group-hover/row:ink group-focus-visible/row:ink
-            group-data-[rest]/row:ink
-            group-data-[void]/row:muted/50 group-data-[void]/row:hover:muted/50
-          "
-            un-transition
-            un-duration-200
-            :data-ink="shown ? 'mark' : undefined"
-            :data-hover-ink="shown ? undefined : 'mark'"
-            >{{ item.title }}</span
           >
-          <time
-            un-shrink-0
+            <SkeletonText class="w-[82%]" />
+            <SkeletonText class="w-[54%]" />
+          </p>
+          <p
+            un-m-0
+            un-mt-5
+            un-font-serif
+            un-italic
+            un-text="[1.12rem] muted"
+            un-leading="[1.6]"
+          >
+            <SkeletonText class="w-[96%]" />
+            <SkeletonText class="w-[68%]" />
+          </p>
+          <p
+            un-m-0
+            un-mt-5
             un-font-mono
-            un-text="xs muted"
-            un-tracking-wide
+            un-text="[0.66rem] muted"
+            un-tracking="[0.06em]"
             un-tabular-nums
-            :datetime="item.created"
-            >{{ issueDate(item.created) }}</time
           >
-        </PublicationEntryLink>
-      </li>
-    </ol>
+            <SkeletonText class="w-[4.5rem]" />
+          </p>
+        </template>
+
+        <template v-else-if="latest">
+          <NuxtLink
+            :to="latest.path"
+            class="group/lead"
+            un-mt-4
+            un-block
+            un-decoration-none
+            un-focus-visible="outline outline-1 outline-colored-ink outline-offset-[3px]"
+            @click="remember(route.fullPath)"
+          >
+            <span
+              un-font-serif
+              un-text="[2.5rem] lg:text-[3.1rem]"
+              un-leading="[1.08]"
+              un-tracking-tight
+              :class="
+                latest.status === 'void'
+                  ? 'text-muted/50'
+                  : 'text-strong transition-colors duration-200 group-hover/lead:text-colored-ink group-focus-visible/lead:text-colored-ink motion-reduce:transition-none'
+              "
+              >{{ latest.title }}</span
+            >
+          </NuxtLink>
+          <p
+            v-if="lede"
+            un-m-0
+            un-mt-5
+            un-max-w="[30em]"
+            un-font-serif
+            un-italic
+            un-text="[1.12rem] muted"
+            un-leading="[1.6]"
+            un-line-clamp-3
+          >
+            {{ lede }}
+          </p>
+          <p
+            v-if="latestWords"
+            un-m-0
+            un-mt-5
+            un-font-mono
+            un-text="[0.66rem] muted"
+            un-tracking="[0.06em]"
+            un-tabular-nums
+          >
+            {{ latestWords }}
+          </p>
+        </template>
+      </section>
+
+      <ol
+        un-m-0
+        un-p-0
+        un-min-w-0
+        un-list-none
+      >
+        <template v-if="skeleton">
+          <li
+            v-for="(width, i) in restWidths"
+            :key="i"
+          >
+            <div
+              un-grid
+              un-grid-cols="[minmax(0,1fr)_6.2rem]"
+              un-gap-x-6
+              un-items-baseline
+              un-py-1.5
+            >
+              <span
+                un-min-w-0
+                un-font-serif
+                un-text="[1.3rem]"
+                un-leading="[1.3]"
+              >
+                <SkeletonText :style="{ width }" />
+              </span>
+              <span
+                un-shrink-0
+                un-font-mono
+                un-text="[0.62rem] muted"
+                un-tracking="[0.04em]"
+                un-tabular-nums
+              >
+                <SkeletonText class="w-[4.5rem]" />
+              </span>
+            </div>
+          </li>
+        </template>
+
+        <template v-else>
+          <li
+            v-for="item in rest"
+            :key="item.path"
+          >
+            <NuxtLink
+              :to="item.path"
+              class="group/row"
+              un-grid
+              un-grid-cols="[minmax(0,1fr)_6.2rem]"
+              un-gap-x-6
+              un-items-baseline
+              un-py-1.5
+              un-text-inherit
+              un-decoration-none
+              un-focus-visible="outline outline-1 outline-colored-ink outline-offset-[3px]"
+              @click="remember(route.fullPath)"
+            >
+              <span
+                un-min-w-0
+                un-font-serif
+                un-text="[1.3rem]"
+                un-leading="[1.3]"
+                :class="
+                  item.status === 'void'
+                    ? 'text-muted/50'
+                    : 'text-ink transition-colors duration-200 group-hover/row:text-colored-ink group-focus-visible/row:text-colored-ink motion-reduce:transition-none'
+                "
+                >{{ item.title }}</span
+              >
+              <time
+                un-shrink-0
+                un-font-mono
+                un-text="[0.62rem] muted"
+                un-tracking="[0.04em]"
+                un-tabular-nums
+                un-text-right
+                :datetime="item.created"
+                >{{ issueDate(item.created) }}</time
+              >
+            </NuxtLink>
+          </li>
+        </template>
+      </ol>
+    </div>
   </PublicationHubShell>
 </template>
 

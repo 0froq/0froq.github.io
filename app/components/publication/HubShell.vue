@@ -1,19 +1,22 @@
 <script setup lang="ts">
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title?: string
     axis?: 'list' | 'wheel'
     notebook?: boolean
     skeleton?: boolean
+    /** Fill the hub width without the peek rail. */
+    wide?: boolean
   }>(),
   {
     axis: 'list',
     notebook: false,
     skeleton: false,
+    wide: false,
   },
 )
 
-providePublicationPeek()
+if (!props.wide) providePublicationPeek()
 
 const manuscriptDeck = useManuscriptDeck()
 const manuscriptReading = computed(() => manuscriptDeck?.readingEntry.value ?? null)
@@ -23,6 +26,7 @@ const manuscriptReading = computed(() => manuscriptDeck?.readingEntry.value ?? n
   <div
     class="hub-shell group/hub md:max-lg:data-[axis=list]:[--hub-pad-bottom:1.25rem] md:max-lg:data-[axis=list]:[--track-fade-bottom:4.75rem] md:max-lg:data-[axis=list]:[--track-fade-solid-bottom:1.25rem]"
     :data-axis="axis"
+    :data-wide="wide ? '' : undefined"
     un-relative
     un-box-border
     un-flex
@@ -57,7 +61,9 @@ const manuscriptReading = computed(() => manuscriptDeck?.readingEntry.value ?? n
         class="hub-shell__axis"
         :class="
           axis === 'list'
-            ? 'lg:max-w-176'
+            ? wide
+              ? ''
+              : 'lg:max-w-176'
             : 'lg:flex-none lg:w-max lg:max-w-[calc(100%-24rem-1rem)] lg:shrink-0'
         "
         un-relative
@@ -92,7 +98,7 @@ const manuscriptReading = computed(() => manuscriptDeck?.readingEntry.value ?? n
         />
       </template>
       <PublicationHubPeekRail
-        v-else
+        v-else-if="!wide"
         :axis="axis"
       />
     </div>
@@ -106,6 +112,10 @@ const manuscriptReading = computed(() => manuscriptDeck?.readingEntry.value ?? n
   --hub-body-pad-top: 2.75rem;
   --track-fade-bottom: calc(var(--hub-pad-bottom) + 3.5rem);
   --track-fade-solid-bottom: var(--hub-pad-bottom);
+}
+
+.hub-shell[data-wide] {
+  --hub-body-pad-top: 1.5rem;
 }
 
 .hub-shell__cluster {
