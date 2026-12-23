@@ -255,15 +255,6 @@ export function isIssueEvergreen(entry: Pick<LayerEntry, 'kind'>): boolean {
   return entry.kind === 'evergreen'
 }
 
-/** List/peek flags shared across hub surfaces. */
-export function issueMetaFlags(entry: Pick<LayerEntry, 'aigc' | 'status'>): string[] {
-  const flags: string[] = []
-  if (entry.aigc) flags.push('aigc')
-  if (entry.status === 'draft') flags.push('draft')
-  if (entry.status === 'void') flags.push('void')
-  return flags
-}
-
 /** Show only non-English locales as list flags. */
 export function resolveLocale(
   path: string,
@@ -275,25 +266,4 @@ export function resolveLocale(
   if (raw && raw !== 'en') return raw
   if (/[\u3400-\u9FFF]/.test(title)) return 'zh'
   return undefined
-}
-
-/** Stable-ish sample of recent entries for hub home. */
-export function pickHubEntries(entries: LayerEntry[], count = 6): LayerEntry[] {
-  if (entries.length <= count) return entries
-  const recent = entries.slice(0, Math.min(entries.length, count * 3))
-  const picked: LayerEntry[] = []
-  const used = new Set<string>()
-  // Prefer first of each third, then fill.
-  for (let i = 0; i < recent.length && picked.length < count; i += 3) {
-    const item = recent[i]!
-    picked.push(item)
-    used.add(item.path)
-  }
-  for (const item of recent) {
-    if (picked.length >= count) break
-    if (used.has(item.path)) continue
-    picked.push(item)
-    used.add(item.path)
-  }
-  return picked
 }
