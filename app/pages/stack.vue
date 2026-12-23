@@ -324,9 +324,24 @@ const view = groups.map(group => ({
   ...group,
   tools: group.tools.map(tool => ({
     ...tool,
+    key: `${group.level}:${tool.name}`,
     parts: stackStoryParts(tool.story),
   })),
 }))
+
+const picks = view.flatMap(group =>
+  group.tools.map(tool => ({
+    label: group.label,
+    key: tool.key,
+    tool,
+  })),
+)
+
+type StackPick = (typeof picks)[number]
+
+const firstPick = picks[0] as StackPick
+const openKey = ref(firstPick.key)
+const open = computed<StackPick>(() => picks.find(pick => pick.key === openKey.value) ?? firstPick)
 </script>
 
 <template>
@@ -356,223 +371,146 @@ const view = groups.map(group => ({
         un-max-w-20
         un-mt-2.5
       />
-      <!-- <p
-        un-mt-6
-        un-max-w-xl
-        un-font-serif
-        un-text="[clamp(1.05rem,1.9vw,1.22rem)] ink/80"
-        un-italic
-        un-leading-relaxed
-      >
-        what I reach for, what I have held, what I am still learning to hold.
-      </p> -->
     </header>
 
     <div
       un-mt-10
       un-grid
       un-items-start
-      un-gap="[clamp(1.75rem,4vw,3.25rem)] max-md:6"
-      un-grid-cols="[minmax(0,1fr)_minmax(10rem,13rem)] max-md:1"
-      un-max-md:flex
-      un-max-md:flex-col
+      un-gap-y-8
+      un-grid-cols="1 md:[minmax(0,17fr)_minmax(0,12fr)]"
+      un-md:gap-x-16
+      un-lg:gap-x-24
     >
-      <ul
-        un-m-0
-        un-list-none
-        un-max-w-xl
-        un-pl-6
-        aria-label="Stack by habit"
+      <div
+        un-flex
+        un-flex-col
+        un-gap-6
       >
-        <li
+        <section
           v-for="group in view"
           :key="group.level"
-          class="stack-li"
-          un-py-2.5
+          un-grid
+          un-grid-cols="[5.4rem_minmax(0,1fr)] max-sm:[4rem_minmax(0,1fr)]"
+          un-gap-x-4
+          un-items-baseline
+          un-max-sm:gap-x-3
         >
-          <InkFold
-            :seed="`stack-${group.level}`"
-            :label="group.label"
-            :panel-id="`stack-fold-${group.level}`"
+          <h2
             un-m-0
-            un-text="left [clamp(1.2rem,2.2vw,1.4rem)] ink"
-            un-font-serif
-            un-leading-snug
+            un-pt-1.5
+            un-font-mono
+            un-text="[0.62rem] muted"
+            un-font-normal
+            un-uppercase
+            un-tracking="[0.14em]"
+            un-leading-none
           >
-            <template #trigger>
-              <span
-                un-block
-                un-tracking-tight
-                >{{ group.label }}</span
-              >
-              <span
-                un-mt-1.5
-                un-block
-                un-text="[1rem]"
-                un-italic
-                un-leading-relaxed
-                un-text-pretty
-                un-opacity-70
-              >
-                <template
-                  v-for="(tool, i) in group.tools"
-                  :key="tool.name"
-                >
-                  <span
-                    v-if="i"
-                    aria-hidden="true"
-                    un-inline-block
-                    un-px-2.5
-                    un-not-italic
-                    un-opacity-35
-                    un-select-none
-                    >·</span
-                  >
-                  <span :class="tool.joke ? 'stack-wry' : undefined">{{ tool.name }}</span>
-                </template>
-              </span>
-            </template>
-            <div un-mt-3>
-              <dl
+            {{ group.label }}
+          </h2>
+          <ul
+            un-m-0
+            un-flex
+            un-flex-wrap
+            un-list-none
+            un-p-0
+            un-gap-x="[1.3rem]"
+          >
+            <li
+              v-for="tool in group.tools"
+              :key="tool.key"
+              un-max-w-full
+            >
+              <button
+                type="button"
+                class="reach-hit"
+                :class="[
+                  tool.joke ? 'italic' : null,
+                  tool.key === openKey
+                    ? 'text-colored-ink underline decoration-1 underline-offset-[0.25em]'
+                    : tool.joke
+                      ? 'text-wry hover:text-colored-ink'
+                      : 'text-ink hover:text-colored-ink',
+                ]"
+                :aria-pressed="tool.key === openKey"
+                aria-controls="stack-story"
                 un-m-0
-                un-flex
-                un-flex-col
-                un-gap-5
+                un-max-w-full
+                un-appearance-none
+                un-cursor-pointer
+                un-border-0
+                un-bg-transparent
+                un-p-0
+                un-text-left
+                un-font-serif
+                un-text="[1.3rem]"
+                un-font-normal
+                un-leading-[1.5]
+                un-transition-colors
+                un-duration-150
+                un-ease-paper
+                @click="openKey = tool.key"
               >
-                <div
-                  v-for="tool in group.tools"
-                  :key="tool.name"
-                  un-flex
-                  un-flex-col
-                  un-gap-1.5
-                >
-                  <dt
-                    un-m-0
-                    un-font-serif
-                    un-font-medium
-                    un-tracking-tight
-                    un-text="[1.05rem] ink"
-                    :class="tool.joke ? 'stack-wry' : undefined"
-                  >
-                    {{ tool.name }}
-                  </dt>
-                  <dd
-                    un-m-0
-                    un-max-w="[36rem]"
-                    un-font-serif
-                    un-text="[0.98rem] muted"
-                    un-leading-relaxed
-                    un-text-pretty
-                    data-md-content
-                  >
-                    <template
-                      v-for="(part, i) in tool.parts"
-                      :key="i"
-                    >
-                      <code v-if="part.code">{{ part.chunk }}</code>
-                      <template v-else>{{ part.chunk }}</template>
-                    </template>
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          </InkFold>
-        </li>
-      </ul>
+                {{ tool.name }}
+              </button>
+            </li>
+          </ul>
+        </section>
+      </div>
 
       <aside
-        un-pt-1.5
-        un-font-serif
-        un-text="[0.95rem] colored-ink"
-        un-italic
-        un-max-md:order-first
-        un-max-md:flex
-        un-max-md:flex-wrap
-        un-max-md:gap-x-5
-        un-max-md:gap-y-3
-        aria-hidden="true"
+        id="stack-story"
+        un-m-0
+        un-pt-5
+        un-pl-6
+        un-border-l
+        un-border-line
+        un-md:sticky
+        un-md:top-0
+        aria-live="polite"
       >
         <p
           un-m-0
-          un-mb-4
-          un-opacity-85
-          un-max-md:mb-0
+          un-font-mono
+          un-text="[0.62rem] muted"
+          un-font-normal
+          un-uppercase
+          un-tracking="[0.14em]"
+          un-leading-none
         >
-          fluent → curious
+          {{ open.label }}
         </p>
+        <h2
+          un-m-0
+          un-mt-3
+          un-mb-3.5
+          un-font-serif
+          un-text="[2rem] strong"
+          un-font-normal
+          un-leading-[1.1]
+          un-tracking-tight
+          un-italic
+        >
+          {{ open.tool.name }}
+        </h2>
         <p
           un-m-0
-          un-mb-4
-          un-opacity-85
-          un-max-md:mb-0
+          un-max-w="[36rem]"
+          un-font-serif
+          un-text="[1.08rem] ink"
+          un-leading-[1.65]
+          un-text-pretty
+          data-md-content
         >
-          no ranks
+          <template
+            v-for="(part, i) in open.tool.parts"
+            :key="i"
+          >
+            <code v-if="part.code">{{ part.chunk }}</code>
+            <template v-else>{{ part.chunk }}</template>
+          </template>
         </p>
       </aside>
     </div>
   </section>
 </template>
-
-<style scoped>
-.stack-wry {
-  color: var(--wry);
-  display: inline-block;
-  padding-inline: 0.08em 0.32em;
-  margin-inline: -0.08em -0.32em;
-}
-
-@supports (background-clip: text) or (-webkit-background-clip: text) {
-  .stack-wry:hover {
-    background-image:
-      linear-gradient(
-        105deg,
-        transparent 0 42%,
-        color-mix(in oklab, var(--wry) 42%, white) 50%,
-        transparent 58% 100%
-      ),
-      linear-gradient(var(--wry), var(--wry));
-    background-size:
-      240% 100%,
-      100% 100%;
-    background-position:
-      140% 0,
-      0 0;
-    background-repeat: no-repeat;
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
-    animation: stack-wry-gleam 2.2s linear infinite;
-  }
-}
-
-@keyframes stack-wry-gleam {
-  0% {
-    background-position:
-      140% 0,
-      0 0;
-  }
-
-  28% {
-    background-position:
-      -40% 0,
-      0 0;
-  }
-
-  100% {
-    background-position:
-      -40% 0,
-      0 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stack-wry,
-  .stack-wry:hover {
-    animation: none;
-    background-image: none;
-    color: var(--wry);
-    -webkit-text-fill-color: unset;
-  }
-}
-</style>
