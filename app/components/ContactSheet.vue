@@ -119,395 +119,464 @@ onBeforeUnmount(() => {
     v-if="skeleton"
     un-box-border
     un-mx-auto
+    un-flex
+    un-justify-center
     un-w="[calc(100%-3rem)] max-md:[calc(100%-2rem)]"
     un-max-w-6xl
     un-pt="[clamp(2.25rem,8vh,4.5rem)]"
     un-pb-20
   >
-    <header>
+    <article
+      class="cc-sheet border border-line/75"
+      un-relative
+      un-w-full
+      un-max-w="[36rem]"
+      un-bg-cream
+      un-rounded="[2px]"
+      un-shadow="[0_1px_2px_var(--shadow),0_16px_30px_-14px_var(--float-shadow)]"
+      un-pt="[2rem] md:[2.4rem]"
+      un-pb="[2.2rem] md:[2.6rem]"
+      un-pr="[1.5rem] md:[2.8rem]"
+      un-pl="[2.6rem] md:[3.6rem]"
+    >
+      <span
+        aria-hidden="true"
+        un-absolute
+        un-top-0
+        un-bottom-0
+        un-left="[1.35rem] md:[2.1rem]"
+        un-w-px
+        un-bg="[color-mix(in_srgb,var(--colored-ink)_30%,transparent)]"
+        un-pointer-events-none
+      />
+      <p
+        un-m-0
+        un-font-mono
+        un-text="[0.62rem] muted"
+        un-tracking="[0.14em]"
+        un-uppercase
+        un-leading-none
+      >
+        <SkeletonText class="w-[3.4rem] text-[0.62rem]" />
+      </p>
       <h1
         un-m-0
+        un-mt-5
+        un-mb-5
         un-font-serif
-        un-text="[clamp(2rem,4.2vw,2.7rem)]"
-        un-font-medium
-        un-tracking-tighter
-        un-leading-tight
-        class="text-balance"
+        un-font-normal
+        un-italic
+        un-text="[clamp(2.4rem,7vw,3.2rem)] strong"
+        un-leading="[1]"
+        un-tracking-tight
       >
-        <SkeletonText class="w-[9.5rem]" />
+        <SkeletonText class="w-[9rem]" />
       </h1>
-      <InkRule
-        seed="reach-contact"
-        un-block
-        un-max-w-20
-        un-mt-2.5
-      />
-    </header>
 
-    <div
-      un-mt-7
-      un-grid
-      un-items-start
-      un-gap="[clamp(2rem,5vw,3.75rem)] max-md:7"
-      un-grid-cols="[minmax(0,1fr)_minmax(14rem,17rem)] max-md:1"
-      un-max-md:flex
-      un-max-md:flex-col
-    >
-      <div
-        class="reach-body"
-        un-max-w-3xl
+      <p
+        un-m-0
+        un-mb-4
+        un-font-serif
+        un-text="[1.28rem]"
+        un-leading="[1.6]"
+        un-text-pretty
       >
-        <p
-          un-m-0
-          un-font-serif
-          un-text="[clamp(1.25rem,2.2vw,1.5rem)]"
-          un-leading-relaxed
-          un-tracking-tight
-          un-text-pretty
-        >
-          <SkeletonText class="w-[94%]" />
-          <SkeletonText class="w-[86%]" />
-          <SkeletonText class="w-[52%]" />
-        </p>
-        <p
-          un-mt-5
-          un-font-serif
-          un-text="[clamp(1.05rem,1.9vw,1.22rem)] ink/80"
-          un-italic
-          un-leading-relaxed
-          un-tracking-tight
-          un-text-pretty
-        >
-          <SkeletonText class="w-[90%]" />
-          <SkeletonText class="w-[68%]" />
-        </p>
-      </div>
+        <SkeletonText class="w-[94%]" />
+        <SkeletonText class="w-[86%]" />
+        <SkeletonText class="w-[52%]" />
+      </p>
+      <p
+        un-m-0
+        un-font-serif
+        un-text="[1.02rem] muted"
+        un-italic
+        un-leading="[1.6]"
+        un-text-pretty
+      >
+        <SkeletonText class="w-[90%]" />
+        <SkeletonText class="w-[68%]" />
+      </p>
 
-      <aside
+      <footer
+        un-mt-8
         un-flex
         un-flex-col
         un-items-start
-        un-gap-4.5
-        un-pt-1
-        un-font-serif
-        un-text="lg colored-ink"
-        un-italic
-        un-leading-snug
+        un-gap-4
       >
-        <span
-          v-for="width in ['4.8rem', '5.6rem', '6.2rem']"
-          :key="width"
-          class="reach-fill"
-          un-inline-flex
-          un-w-fit
-          un-max-w-full
-          un-items-center
-          un-gap="[0.45em]"
-          un-px="[0.1em]"
-          un-py="[0.15em]"
-        >
-          <SkeletonBar
-            width="1.25em"
-            height="1.25em"
-          />
-          <SkeletonText :style="{ width }" />
-        </span>
-        <p
-          class="reach-fill"
-          un-m-0
-          un-mt-1
-          un-inline-flex
-          un-items-center
-          un-gap="[0.45em]"
-          un-text-colored-ink
-          un-opacity-85
-        >
-          <SkeletonBar
-            width="1.25em"
-            height="1.25em"
-          />
-          <SkeletonText class="w-[2.5rem]" />
-        </p>
         <div
-          un-mt-5
           un-flex
-          un-max-w-52
+          un-flex-wrap
+          un-items-center
+          un-gap-x-5
+          un-gap-y-2.5
+          un-font-serif
+          un-italic
+          un-text="[1rem] colored-ink"
+          un-leading-snug
+        >
+          <span
+            v-for="width in ['4.8rem', '5.6rem', '6.2rem']"
+            :key="width"
+            class="reach-fill"
+            un-inline-flex
+            un-w-fit
+            un-max-w-full
+            un-items-center
+            un-gap="[0.45em]"
+            un-px="[0.1em]"
+            un-py="[0.15em]"
+          >
+            <SkeletonBar
+              width="1.25em"
+              height="1.25em"
+            />
+            <SkeletonText :style="{ width }" />
+          </span>
+          <p
+            class="reach-fill"
+            un-m-0
+            un-inline-flex
+            un-items-center
+            un-gap="[0.45em]"
+            un-text-colored-ink
+            un-opacity-85
+          >
+            <SkeletonBar
+              width="1.25em"
+              height="1.25em"
+            />
+            <SkeletonText class="w-[2.5rem]" />
+          </p>
+        </div>
+        <div
+          un-flex
           un-flex-wrap
           un-gap-x-4
-          un-gap-y-3.5
+          un-gap-y-3
         >
           <SkeletonBar
-            v-for="n in 8"
+            v-for="n in 5"
             :key="n"
             width="1.35em"
             height="1.35em"
           />
         </div>
-      </aside>
-    </div>
+      </footer>
+    </article>
   </section>
 
   <section
     v-else
     un-box-border
     un-mx-auto
+    un-flex
+    un-justify-center
     un-w="[calc(100%-3rem)] max-md:[calc(100%-2rem)]"
     un-max-w-6xl
     un-pt="[clamp(2.25rem,8vh,4.5rem)]"
     un-pb-20
   >
-    <header>
+    <article
+      class="cc-sheet border border-line/75"
+      un-relative
+      un-w-full
+      un-max-w="[36rem]"
+      un-bg-cream
+      un-rounded="[2px]"
+      un-shadow="[0_1px_2px_var(--shadow),0_16px_30px_-14px_var(--float-shadow)]"
+      un-pt="[2rem] md:[2.4rem]"
+      un-pb="[2.2rem] md:[2.6rem]"
+      un-pr="[1.5rem] md:[2.8rem]"
+      un-pl="[2.6rem] md:[3.6rem]"
+    >
+      <span
+        aria-hidden="true"
+        un-absolute
+        un-top-0
+        un-bottom-0
+        un-left="[1.35rem] md:[2.1rem]"
+        un-w-px
+        un-bg="[color-mix(in_srgb,var(--colored-ink)_30%,transparent)]"
+        un-pointer-events-none
+      />
+      <p
+        un-m-0
+        un-font-mono
+        un-text="[0.62rem] muted"
+        un-tracking="[0.14em]"
+        un-uppercase
+        un-leading-none
+      >
+        UTC+8
+      </p>
       <h1
         un-m-0
+        un-mt-5
+        un-mb-5
         un-font-serif
-        un-text="[clamp(2rem,4.2vw,2.7rem)]"
-        un-font-medium
-        un-tracking-tighter
-        un-leading-tight
-        class="text-balance"
+        un-font-normal
+        un-italic
+        un-text="[clamp(2.4rem,7vw,3.2rem)] strong"
+        un-leading="[1]"
+        un-tracking-tight
       >
         Contact
       </h1>
-      <InkRule
-        seed="reach-contact"
-        un-block
-        un-max-w-20
-        un-mt-2.5
-      />
-    </header>
 
-    <div
-      un-mt-7
-      un-grid
-      un-items-start
-      un-gap="[clamp(2rem,5vw,3.75rem)] max-md:7"
-      un-grid-cols="[minmax(0,1fr)_minmax(14rem,17rem)] max-md:1"
-      un-max-md:flex
-      un-max-md:flex-col
-    >
-      <div
-        class="reach-body"
-        un-max-w-3xl
-      >
-        <p
-          un-m-0
-          un-font-serif
-          un-text="[clamp(1.25rem,2.2vw,1.5rem)]"
-          un-leading-relaxed
-          un-tracking-tight
-          un-text-pretty
-        >
-          Email for anything that needs a thread:
-          <template
-            v-for="(item, i) in contact"
-            :key="item.id"
-          >
-            <a
-              v-if="item.href"
-              class="reach-link reach-hit"
-              :href="item.href"
-              data-ink="underline"
-              data-hover-ink="mark"
-              un-inline
-              un-m-0
-              un-cursor-pointer
-              un-border-0
-              un-bg-transparent
-              un-p-0
-              un-font-inherit
-              un-italic
-              un-whitespace-nowrap
-              un-text-colored-ink
-              un-decoration-none
-              un-touch-manipulation
-              :aria-label="`${item.label} ${item.handle}`"
-            >
-              <span aria-hidden="true">
-                <InkGlyph
-                  :seed="`body-${item.id}`"
-                  :kind="item.kind"
-                  :label="item.label"
-                />
-              </span>
-              <span translate="no">{{ item.handle }}</span>
-            </a>
-            <button
-              v-else-if="item.copy"
-              type="button"
-              class="reach-link reach-hit"
-              data-ink="underline"
-              data-hover-ink="mark"
-              un-inline
-              un-m-0
-              un-cursor-pointer
-              un-border-0
-              un-bg-transparent
-              un-p-0
-              un-font-inherit
-              un-italic
-              un-whitespace-nowrap
-              un-text-colored-ink
-              un-decoration-none
-              un-touch-manipulation
-              :aria-label="`Copy ${item.label} ${item.handle}`"
-              @click="copyText(item)"
-            >
-              <span aria-hidden="true">
-                <InkGlyph
-                  :seed="`body-${item.id}`"
-                  :kind="item.kind"
-                  :label="item.label"
-                />
-              </span>
-              <span translate="no">{{ item.handle }}</span>
-            </button>
-            <template v-if="i === 0"> . A few lines: </template>
-            <template v-else> . </template>
-          </template>
-          I keep UTC+8. English or Chinese is fine. Replies usually land within a day; weekends are
-          slower.
-        </p>
-        <p
-          un-mt-5
-          un-font-serif
-          un-text="[clamp(1.05rem,1.9vw,1.22rem)] ink/80"
-          un-italic
-          un-leading-relaxed
-          un-tracking-tight
-          un-text-pretty
-        >
-          Public writing lives on
-          <template
-            v-for="(item, i) in liveFindme"
-            :key="item.id"
-          >
-            <template v-if="i > 0">
-              {{ i === liveFindme.length - 1 ? ' and ' : ', ' }}
-            </template>
-            <a
-              class="reach-link reach-hit"
-              :href="item.href"
-              rel="noreferrer"
-              target="_blank"
-              data-ink="underline"
-              data-hover-ink="mark"
-              un-inline
-              un-m-0
-              un-cursor-pointer
-              un-border-0
-              un-bg-transparent
-              un-p-0
-              un-font-inherit
-              un-italic
-              un-whitespace-nowrap
-              un-text-colored-ink
-              un-decoration-none
-              un-touch-manipulation
-              :aria-label="`${item.label} ${item.handle}`"
-            >
-              <span aria-hidden="true">
-                <InkGlyph
-                  :seed="`body-${item.id}`"
-                  :kind="item.kind"
-                  :label="item.label"
-                />
-              </span>
-              <span translate="no">{{ item.label }}</span>
-            </a> </template
-          >. If not necessary, avoid DMs on these.
-        </p>
-        <p
-          v-if="copied"
-          un-mt-5
-          un-font-mono
-          un-text="xs muted"
-          un-tracking-wide
-          aria-live="polite"
-        >
-          {{ copied }} copied.
-        </p>
-      </div>
-
-      <aside
-        un-flex
-        un-flex-col
-        un-items-start
-        un-gap-4.5
-        un-pt-1
+      <p
+        un-m-0
+        un-mb-4
         un-font-serif
-        un-text="lg colored-ink"
-        un-italic
-        un-leading-snug
+        un-text="[1.28rem]"
+        un-leading="[1.6]"
+        un-text-pretty
       >
+        Email for anything that needs a thread:
         <template
-          v-for="item in contact"
-          :key="`m-${item.id}`"
+          v-for="(item, i) in contact"
+          :key="item.id"
         >
           <a
             v-if="item.href"
-            class="reach-fill reach-hit"
+            class="reach-link reach-hit"
             :href="item.href"
             data-ink="underline"
             data-hover-ink="mark"
-            un-inline-flex
-            un-w-fit
-            un-max-w-full
-            un-items-center
-            un-gap="[0.45em]"
+            un-inline
             un-m-0
             un-cursor-pointer
             un-border-0
             un-bg-transparent
-            un-px="[0.1em]"
-            un-py="[0.15em]"
+            un-p-0
             un-font-inherit
             un-italic
+            un-whitespace-nowrap
             un-text-colored-ink
             un-decoration-none
             un-touch-manipulation
             :aria-label="`${item.label} ${item.handle}`"
           >
-            <span
-              un-inline-flex
-              un-h="[1.25em]"
-              un-w="[1.25em]"
-              un-shrink-0
-              un-leading-none
-              aria-hidden="true"
-            >
+            <span aria-hidden="true">
               <InkGlyph
-                :seed="`margin-${item.id}`"
+                :seed="`body-${item.id}`"
                 :kind="item.kind"
                 :label="item.label"
               />
             </span>
-            <span>{{ item.margin || item.label }}</span>
+            <span translate="no">{{ item.handle }}</span>
           </a>
           <button
             v-else-if="item.copy"
             type="button"
-            class="reach-fill reach-hit"
+            class="reach-link reach-hit"
             data-ink="underline"
             data-hover-ink="mark"
-            un-inline-flex
-            un-w-fit
-            un-max-w-full
-            un-items-center
-            un-gap="[0.45em]"
+            un-inline
             un-m-0
             un-cursor-pointer
             un-border-0
             un-bg-transparent
-            un-px="[0.1em]"
-            un-py="[0.15em]"
+            un-p-0
             un-font-inherit
             un-italic
+            un-whitespace-nowrap
             un-text-colored-ink
             un-decoration-none
             un-touch-manipulation
             :aria-label="`Copy ${item.label} ${item.handle}`"
             @click="copyText(item)"
           >
+            <span aria-hidden="true">
+              <InkGlyph
+                :seed="`body-${item.id}`"
+                :kind="item.kind"
+                :label="item.label"
+              />
+            </span>
+            <span translate="no">{{ item.handle }}</span>
+          </button>
+          <template v-if="i === 0"> . A few lines: </template>
+          <template v-else> . </template>
+        </template>
+        I keep UTC+8. English or Chinese is fine. Replies usually land within a day; weekends are
+        slower.
+      </p>
+      <p
+        un-m-0
+        un-font-serif
+        un-text="[1.02rem] muted"
+        un-italic
+        un-leading="[1.6]"
+        un-text-pretty
+      >
+        Public writing lives on
+        <template
+          v-for="(item, i) in liveFindme"
+          :key="item.id"
+        >
+          <template v-if="i > 0">
+            {{ i === liveFindme.length - 1 ? ' and ' : ', ' }}
+          </template>
+          <a
+            class="reach-link reach-hit"
+            :href="item.href"
+            rel="noreferrer"
+            target="_blank"
+            data-ink="underline"
+            data-hover-ink="mark"
+            un-inline
+            un-m-0
+            un-cursor-pointer
+            un-border-0
+            un-bg-transparent
+            un-p-0
+            un-font-inherit
+            un-italic
+            un-whitespace-normal
+            un-text-colored-ink
+            un-decoration-none
+            un-touch-manipulation
+            un-sm:whitespace-nowrap
+            :aria-label="`${item.label} ${item.handle}`"
+          >
+            <span aria-hidden="true">
+              <InkGlyph
+                :seed="`body-${item.id}`"
+                :kind="item.kind"
+                :label="item.label"
+              />
+            </span>
+            <span translate="no">{{ item.label }}</span>
+          </a> </template
+        >. If not necessary, avoid DMs on these.
+      </p>
+      <p
+        v-if="copied"
+        un-mt-4
+        un-mb-0
+        un-font-mono
+        un-text="xs muted"
+        un-tracking-wide
+        aria-live="polite"
+      >
+        {{ copied }} copied.
+      </p>
+
+      <footer
+        un-mt-8
+        un-flex
+        un-flex-col
+        un-items-start
+        un-gap-4
+      >
+        <div
+          un-flex
+          un-flex-wrap
+          un-items-center
+          un-gap-x-5
+          un-gap-y-2.5
+          un-font-serif
+          un-italic
+          un-text="[1rem] colored-ink"
+          un-leading-snug
+        >
+          <template
+            v-for="item in contact"
+            :key="`m-${item.id}`"
+          >
+            <a
+              v-if="item.href"
+              class="reach-fill reach-hit"
+              :href="item.href"
+              data-ink="underline"
+              data-hover-ink="mark"
+              un-inline-flex
+              un-w-fit
+              un-max-w-full
+              un-items-center
+              un-gap="[0.45em]"
+              un-m-0
+              un-cursor-pointer
+              un-border-0
+              un-bg-transparent
+              un-px="[0.1em]"
+              un-py="[0.15em]"
+              un-font-inherit
+              un-italic
+              un-text-colored-ink
+              un-decoration-none
+              un-touch-manipulation
+              :aria-label="`${item.label} ${item.handle}`"
+            >
+              <span
+                un-inline-flex
+                un-h="[1.25em]"
+                un-w="[1.25em]"
+                un-shrink-0
+                un-leading-none
+                aria-hidden="true"
+              >
+                <InkGlyph
+                  :seed="`margin-${item.id}`"
+                  :kind="item.kind"
+                  :label="item.label"
+                />
+              </span>
+              <span>{{ item.margin || item.label }}</span>
+            </a>
+            <button
+              v-else-if="item.copy"
+              type="button"
+              class="reach-fill reach-hit"
+              data-ink="underline"
+              data-hover-ink="mark"
+              un-inline-flex
+              un-w-fit
+              un-max-w-full
+              un-items-center
+              un-gap="[0.45em]"
+              un-m-0
+              un-cursor-pointer
+              un-border-0
+              un-bg-transparent
+              un-px="[0.1em]"
+              un-py="[0.15em]"
+              un-font-inherit
+              un-italic
+              un-text-colored-ink
+              un-decoration-none
+              un-touch-manipulation
+              :aria-label="`Copy ${item.label} ${item.handle}`"
+              @click="copyText(item)"
+            >
+              <span
+                un-inline-flex
+                un-h="[1.25em]"
+                un-w="[1.25em]"
+                un-shrink-0
+                un-leading-none
+                aria-hidden="true"
+              >
+                <InkGlyph
+                  :seed="`margin-${item.id}`"
+                  :kind="item.kind"
+                  :label="item.label"
+                />
+              </span>
+              <span>{{ item.margin || item.label }}</span>
+            </button>
+          </template>
+
+          <p
+            class="reach-fill"
+            un-m-0
+            un-inline-flex
+            un-items-center
+            un-gap="[0.45em]"
+            un-text-colored-ink
+            un-opacity-85
+          >
             <span
               un-inline-flex
               un-h="[1.25em]"
@@ -517,49 +586,20 @@ onBeforeUnmount(() => {
               aria-hidden="true"
             >
               <InkGlyph
-                :seed="`margin-${item.id}`"
-                :kind="item.kind"
-                :label="item.label"
+                seed="margin-clock"
+                kind="clock"
+                label="Timezone"
               />
             </span>
-            <span>{{ item.margin || item.label }}</span>
-          </button>
-        </template>
-
-        <p
-          class="reach-fill"
-          un-m-0
-          un-mt-1
-          un-inline-flex
-          un-items-center
-          un-gap="[0.45em]"
-          un-text-colored-ink
-          un-opacity-85
-        >
-          <span
-            un-inline-flex
-            un-h="[1.25em]"
-            un-w="[1.25em]"
-            un-shrink-0
-            un-leading-none
-            aria-hidden="true"
-          >
-            <InkGlyph
-              seed="margin-clock"
-              kind="clock"
-              label="Timezone"
-            />
-          </span>
-          <span>UTC+8</span>
-        </p>
+            <span>UTC+8</span>
+          </p>
+        </div>
 
         <div
-          un-mt-5
           un-flex
-          un-max-w-52
           un-flex-wrap
           un-gap-x-4
-          un-gap-y-3.5
+          un-gap-y-3
         >
           <a
             v-for="item in liveFindme"
@@ -602,12 +642,16 @@ onBeforeUnmount(() => {
             />
           </span>
         </div>
-      </aside>
-    </div>
+      </footer>
+    </article>
   </section>
 </template>
 
 <style scoped>
+.cc-sheet {
+  transform: rotate(-0.35deg);
+}
+
 .reach-link > [aria-hidden='true'] {
   display: inline-block;
   width: 0.78em;
