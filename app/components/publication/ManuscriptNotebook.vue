@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useEventListener, useResizeObserver } from '@vueuse/core'
+import { useEventListener } from '@vueuse/core'
 
 const props = withDefaults(
   defineProps<{
@@ -14,7 +14,6 @@ const props = withDefaults(
 
 const deck = useManuscriptDeck()
 const sheetsEl = ref<HTMLElement | null>(null)
-const natural = ref<number | null>(null)
 const more = ref(false)
 
 const path = computed(() => props.entry?.path ?? '')
@@ -83,36 +82,12 @@ function updateMore() {
   more.value = !!body && body.scrollTop + body.clientHeight < body.scrollHeight - 4
 }
 
-function measure() {
-  const sheet = sheetsEl.value?.querySelector<HTMLElement>('[data-d="0"]')
-  const head = sheet?.querySelector<HTMLElement>('.nb-head')
-  const body = sheet?.querySelector<HTMLElement>('.nb-body')
-  const flow = sheet?.querySelector<HTMLElement>('.nb-flow')
-  const folio = sheet?.querySelector<HTMLElement>('.nb-folio')
-  if (!head || !body || !flow || !folio) return
-  const lh = Number.parseFloat(getComputedStyle(body).lineHeight) || 30
-  const text = Math.ceil(flow.offsetHeight / lh) * lh
-  natural.value = Math.ceil(head.offsetHeight + text + lh * 0.5 + folio.offsetHeight + 2)
-  updateMore()
-}
-
-const observed = ref<HTMLElement | null>(null)
-useResizeObserver(observed, measure)
-
-function settle() {
-  nextTick(() => {
-    observed.value = sheetsEl.value?.querySelector<HTMLElement>('[data-d="0"] .nb-flow') ?? null
-    measure()
-  })
-}
-
-watch(() => [path.value, page.value?.path], settle, { flush: 'post' })
 watch(
-  path,
-  () => {
+  () => [path.value, page.value?.path],
+  ([now], [before]) => {
     nextTick(() => {
       const body = currentBody()
-      if (body) body.scrollTop = 0
+      if (body && now !== before) body.scrollTop = 0
       updateMore()
     })
   },
@@ -120,10 +95,10 @@ watch(
 )
 
 onMounted(() => {
-  settle()
-  document.fonts?.ready.then(settle)
+  updateMore()
+  document.fonts?.ready.then(updateMore)
 })
-useEventListener(window, 'resize', measure, { passive: true })
+useEventListener(window, 'resize', updateMore, { passive: true })
 useEventListener(window, 'keydown', event => {
   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
   const target = event.target as HTMLElement | null
@@ -131,6 +106,42 @@ useEventListener(window, 'keydown', event => {
   if (event.key === 'ArrowLeft') go(prev.value)
   else if (event.key === 'ArrowRight') go(next.value)
 })
+
+// Scrolling past the end of a page turns it. A gesture only counts when it
+// began at the edge, so the momentum of a scroll that just reached the bottom
+// does not skip the page.
+const FLIP_DISTANCE = 90
+const FLIP_LOCK_MS = 750
+let lastWheelAt = 0
+let edgeStart = false
+let pull = 0
+let pullDir = 0
+let lockUntil = 0
+
+function onWheel(event: WheelEvent) {
+  if (Math.abs(event.deltaY) <= Math.abs(event.deltaX) || !event.deltaY) return
+  const body = currentBody()
+  if (!body) return
+  const now = performance.now()
+  const fresh = now - lastWheelAt > 160
+  lastWheelAt = now
+  const dir = Math.sign(event.deltaY)
+  const atEdge =
+    dir > 0 ? body.scrollTop + body.clientHeight >= body.scrollHeight - 2 : body.scrollTop <= 0
+  if (fresh) {
+    edgeStart = atEdge
+    pull = 0
+  }
+  if (!edgeStart || !atEdge || now < lockUntil) return
+  if (dir !== pullDir) pull = 0
+  pullDir = dir
+  pull += Math.abs(event.deltaY)
+  if (pull < FLIP_DISTANCE) return
+  pull = 0
+  edgeStart = false
+  lockUntil = now + FLIP_LOCK_MS
+  go(dir > 0 ? next.value : prev.value)
+}
 </script>
 
 <template>
@@ -158,12 +169,12 @@ useEventListener(window, 'keydown', event => {
     <div
       ref="sheetsEl"
       class="nb-stack relative min-h-0 flex-1 [container-type:inline-size]"
+      @wheel.passive="onWheel"
     >
       <TransitionGroup
         tag="div"
         name="nb-sheet"
         class="nb-sheets"
-        :style="natural ? { '--nb-nat': `${natural}px` } : undefined"
       >
         <article
           v-for="sheet in sheets"
@@ -284,8 +295,6 @@ useEventListener(window, 'keydown', event => {
   --nb-sheet: light-dark(#fcfaf5, #19191a);
   --nb-rule: color-mix(in srgb, var(--ink) 9%, transparent);
   --nb-lh: 1.9rem;
-  /* a short entry still gets a portrait sheet, about 5:6 */
-  --nb-min: max(22rem, calc((100cqw - 2 * (var(--nb-shift) + 0.5rem)) * 1.2));
 }
 
 .nb-sheets {
@@ -293,8 +302,8 @@ useEventListener(window, 'keydown', event => {
   top: 0;
   right: calc(var(--nb-shift) + 0.5rem);
   left: calc(var(--nb-shift) + 0.5rem);
-  height: min(100%, max(var(--nb-min), var(--nb-nat, 100%)));
-  transition: height 320ms var(--ease-out);
+  /* The sheet never resizes with its text: a portrait page, 5:7 at most. */
+  height: min(100%, calc((100cqw - 2 * (var(--nb-shift) + 0.5rem)) * 1.4));
 }
 
 .nb-page {
@@ -306,7 +315,9 @@ useEventListener(window, 'keydown', event => {
   border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
   border-radius: 2px 3px 3px 2px;
   background: var(--nb-sheet);
-  box-shadow: 0 8px 24px -16px color-mix(in srgb, var(--ink) 55%, transparent);
+  box-shadow:
+    0 1px 2px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.55)),
+    0 14px 28px -12px light-dark(rgb(0 0 0 / 0.28), rgb(0 0 0 / 0.85));
   transform: translateX(calc(var(--d) * var(--nb-shift))) rotate(calc(var(--d) * 2.2deg))
     scale(calc(1 - var(--ad) * 0.035));
   transform-origin: 50% 100%;
