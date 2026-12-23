@@ -711,7 +711,7 @@ watch(
 .manuscript-wheel-frame {
   /* Narrow screens: the row is the year gutter + month label + 7 cells, and the
      gutter and label are sized in `ch`, so the cell is what is left over. */
-  --wheel-cell: clamp(1rem, calc((100cqi - 1rem) / 18), 2.05rem);
+  --wheel-cell: clamp(1rem, calc((100cqi - 1rem) / 18), 1.6rem);
   --wheel-type: calc(var(--wheel-cell) * 3.85);
   --wheel-row: var(--wheel-type);
   --wheel-pad-top: var(--hub-pad-top, var(--site-chrome));
@@ -719,7 +719,7 @@ watch(
   overflow-x: hidden;
   isolation: isolate;
   contain: paint;
-  --uno: 'max-md:[--wheel-type:calc(var(--wheel-cell)*2.6)] lg:[--wheel-cell:clamp(0.82rem,calc((100cqi-24rem-1rem)*0.04),2.05rem)]';
+  --uno: 'max-md:[--wheel-type:calc(var(--wheel-cell)*2.6)] lg:[--wheel-cell:clamp(0.8rem,calc((100cqi-26rem)*0.03),1.55rem)]';
 }
 
 .manuscript-wheel__years,

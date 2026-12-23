@@ -18,41 +18,73 @@ const more = ref(false)
 
 const path = computed(() => props.entry?.path ?? '')
 
-const { data: page } = useAsyncData(
+type Doc = NonNullable<Awaited<ReturnType<typeof fetchDoc>>>
+
+// Pages that were read once keep their text, so a page sliding aside does not blank out.
+const docs = shallowRef<Record<string, Doc>>({})
+const inflight = new Map<string, Promise<unknown>>()
+const KEEP = 9
+
+function fetchDoc(target: string) {
+  return queryCollection('publication').path(target).first()
+}
+
+function remember(doc: Doc) {
+  const next = { ...docs.value, [doc.path]: doc }
+  // Reading order is chronological, so the oldest keys are the farthest from a reader moving on.
+  const keys = Object.keys(next)
+  for (const key of keys.slice(0, Math.max(0, keys.length - KEEP))) {
+    if (key !== doc.path) delete next[key]
+  }
+  docs.value = next
+}
+
+async function load(target: string) {
+  if (!target || docs.value[target]) return docs.value[target] ?? null
+  let job = inflight.get(target)
+  if (!job) {
+    job = fetchDoc(target)
+      .then(doc => doc && remember(doc))
+      .finally(() => inflight.delete(target))
+    inflight.set(target, job)
+  }
+  await job
+  return docs.value[target] ?? null
+}
+
+// The page the reader landed on travels in the SSR payload, so hydration starts with its text.
+const { data: page } = await useAsyncData(
   () =>
     props.skeleton ? 'manuscript-notebook:skeleton' : `manuscript-notebook:${path.value || 'none'}`,
-  () => {
-    if (props.skeleton || !path.value) return Promise.resolve(null)
-    return queryCollection('publication').path(path.value).first()
+  async () => {
+    if (props.skeleton || !path.value) return null
+    return (await load(path.value)) ?? null
   },
   { watch: [() => path.value] },
 )
-
-// Pages that were read once keep their text, so a page sliding aside does not blank out.
-const docs = shallowRef<Record<string, NonNullable<typeof page.value>>>({})
 watch(
   page,
   value => {
-    if (value) docs.value = { ...docs.value, [value.path]: value }
+    if (value && !docs.value[value.path]) remember(value as Doc)
   },
   { immediate: true },
 )
+
+// The landed page comes from the payload itself, so the first client render matches the server.
+function docOf(target: string) {
+  return docs.value[target] ?? (page.value?.path === target ? (page.value as Doc) : null)
+}
 
 const prev = computed(() => deck?.readingPrev.value ?? null)
 const next = computed(() => deck?.readingNext.value ?? null)
 
 // Neighbour pages are fetched ahead, so a turn swaps no element under the cursor.
-async function preload(entry: LayerEntry | null) {
-  if (!entry || docs.value[entry.path]) return
-  const doc = await queryCollection('publication').path(entry.path).first()
-  if (doc) docs.value = { ...docs.value, [doc.path]: doc }
-}
 watch(
   () => [props.skeleton, prev.value?.path, next.value?.path],
   () => {
     if (import.meta.server || props.skeleton) return
-    preload(prev.value)
-    preload(next.value)
+    if (prev.value) void load(prev.value.path)
+    if (next.value) void load(next.value.path)
   },
   { immediate: true },
 )
@@ -100,7 +132,7 @@ function updateMore() {
 }
 
 watch(
-  () => [path.value, page.value?.path],
+  () => [path.value, !!docOf(path.value)],
   ([now], [before]) => {
     nextTick(() => {
       const body = currentBody()
@@ -191,162 +223,178 @@ useEventListener(window, 'wheel', onWheel, { passive: true, capture: true })
 
 <template>
   <aside
-    class="manuscript-reader [--nb-shift:1rem] lg:[--nb-shift:2.6rem] pt-0 pb-[calc(var(--site-footer)+0.5rem)] lg:flex-1 lg:pt-[calc(var(--hub-pad-top)+var(--hub-body-pad-top))] lg:pb-[var(--hub-pad-bottom)]"
+    class="manuscript-reader [--nb-shift:1rem] lg:[--nb-shift:2.6rem] pt-0 pb-[calc(var(--site-footer)+0.5rem)] lg:flex-1 lg:justify-center lg:pt-[var(--hub-pad-top)] lg:pb-[var(--hub-pad-bottom)]"
     aria-label="Notebook"
     un-relative
     un-flex
     un-flex-col
+    un-items-center
     un-pointer-events-auto
     un-min-w-0
     un-w-full
     un-box-border
     un-shrink-0
-    un-h="[min(68dvh,42rem)]"
-    un-min-h="[24rem]"
-    un-md:h="[min(70dvh,44rem)]"
+    un-h="[min(60dvh,38rem)]"
+    un-min-h="[22rem]"
     un-lg:h-full
     un-lg:min-h-full
     un-lg:w-auto
     un-lg:min-w-0
-    un-lg:max-w="[36rem]"
+    un-lg:max-w="[34rem]"
     un-lg:shrink
   >
-    <div
-      ref="sheetsEl"
-      class="nb-stack relative min-h-0 flex-1 [container-type:inline-size]"
-    >
-      <TransitionGroup
-        tag="div"
-        name="nb-sheet"
-        class="nb-sheets"
+    <div class="nb-group">
+      <div
+        ref="sheetsEl"
+        class="nb-stack"
       >
-        <article
-          v-for="sheet in sheets"
-          :key="sheet.key"
-          class="nb-page"
-          :data-d="sheet.d"
-          :aria-hidden="sheet.d !== 0 || undefined"
-          :style="{ '--d': sheet.d, '--ad': Math.abs(sheet.d), 'zIndex': 10 - Math.abs(sheet.d) }"
-          @click="sheet.d !== 0 && go(sheet.entry)"
+        <TransitionGroup
+          tag="div"
+          name="nb-sheet"
+          class="nb-sheets"
         >
-          <header class="nb-head">
-            <template v-if="!sheet.entry">
-              <div class="nb-meta">
-                <SkeletonText class="w-[3.2rem]" />
-                <SkeletonText class="w-[7rem]" />
-              </div>
-              <div class="nb-title">
-                <SkeletonText class="w-[46%]" />
-              </div>
-            </template>
-            <template v-else>
-              <div class="nb-meta">
-                <span class="italic">notebook</span>
-                <span class="truncate tabular-nums">{{ metaOf(sheet.entry) }}</span>
-              </div>
-              <component
-                :is="sheet.d === 0 ? 'h1' : 'p'"
-                class="nb-title"
-              >
-                {{ sheet.entry.title }}
-              </component>
-            </template>
-          </header>
-
-          <div
-            class="nb-body"
-            :class="{ 'is-more': sheet.d === 0 && more }"
-            @scroll.passive="sheet.d === 0 && updateMore()"
+          <article
+            v-for="sheet in sheets"
+            :key="sheet.key"
+            class="nb-page"
+            :data-d="sheet.d"
+            :aria-hidden="sheet.d !== 0 || undefined"
+            :style="{ '--d': sheet.d, '--ad': Math.abs(sheet.d), 'zIndex': 10 - Math.abs(sheet.d) }"
+            @click="sheet.d !== 0 && go(sheet.entry)"
           >
-            <div class="nb-flow">
+            <header class="nb-head">
               <template v-if="!sheet.entry">
-                <SkeletonText
-                  v-for="w in sheet.d === 0 ? ['92%', '86%', '94%', '62%', '88%', '74%'] : []"
-                  :key="w"
-                  :style="{ width: w }"
-                />
+                <div class="nb-meta">
+                  <SkeletonText class="w-[3.2rem]" />
+                  <SkeletonText class="w-[7rem]" />
+                </div>
+                <div class="nb-title">
+                  <SkeletonText class="w-[46%]" />
+                </div>
               </template>
-              <div
-                v-else-if="docs[sheet.entry.path]"
-                data-md-content
-                class="nb-prose"
-                un-prose="~"
-                un-relative
-                un-min-w-0
-                un-text="ink"
-              >
-                <ContentRenderer :value="docs[sheet.entry.path]!" />
-              </div>
-              <template v-else-if="sheet.d === 0">
-                <SkeletonText
-                  v-for="w in ['92%', '86%', '94%', '62%', '88%', '74%']"
-                  :key="w"
-                  :style="{ width: w }"
-                />
+              <template v-else>
+                <div class="nb-meta">
+                  <span class="italic">notebook</span>
+                  <span class="truncate tabular-nums">{{ metaOf(sheet.entry) }}</span>
+                </div>
+                <component
+                  :is="sheet.d === 0 ? 'h1' : 'p'"
+                  class="nb-title"
+                >
+                  {{ sheet.entry.title }}
+                </component>
               </template>
-            </div>
-          </div>
+            </header>
 
-          <footer class="nb-folio">
-            <span class="nb-hint">{{ sheet.d === 0 && more ? '↓ more' : '' }}</span>
-            <span
-              v-if="sheet.entry && sheet.d === 0 && index >= 0"
-              class="tabular-nums"
-              >{{ index + 1 }} / {{ list.length }}</span
+            <div
+              class="nb-body"
+              :class="{ 'is-more': sheet.d === 0 && more }"
+              @scroll.passive="sheet.d === 0 && updateMore()"
             >
-          </footer>
-        </article>
-      </TransitionGroup>
-    </div>
+              <div class="nb-flow">
+                <template v-if="!sheet.entry">
+                  <SkeletonText
+                    v-for="w in sheet.d === 0 ? ['92%', '86%', '94%', '62%', '88%', '74%'] : []"
+                    :key="w"
+                    :style="{ width: w }"
+                  />
+                </template>
+                <div
+                  v-else-if="docOf(sheet.entry.path)"
+                  data-md-content
+                  class="nb-prose"
+                  un-prose="~"
+                  un-relative
+                  un-min-w-0
+                  un-text="ink"
+                >
+                  <ContentRenderer :value="docOf(sheet.entry.path)!" />
+                </div>
+                <template v-else-if="sheet.d === 0">
+                  <SkeletonText
+                    v-for="w in ['92%', '86%', '94%', '62%', '88%', '74%']"
+                    :key="w"
+                    :style="{ width: w }"
+                  />
+                </template>
+              </div>
+            </div>
 
-    <nav
-      v-if="!skeleton"
-      class="nb-nav"
-      aria-label="Other manuscripts"
-    >
-      <button
-        type="button"
-        class="nb-nav__btn"
-        :disabled="!prev"
-        @click="go(prev)"
+            <footer class="nb-folio">
+              <span class="nb-hint">{{ sheet.d === 0 && more ? '↓ more' : '' }}</span>
+              <span
+                v-if="sheet.entry && sheet.d === 0 && index >= 0"
+                class="tabular-nums"
+                >{{ index + 1 }} / {{ list.length }}</span
+              >
+            </footer>
+          </article>
+        </TransitionGroup>
+      </div>
+
+      <nav
+        v-if="!skeleton"
+        class="nb-nav"
+        aria-label="Other manuscripts"
       >
-        <span aria-hidden="true">←</span>
-        <em v-if="prev">{{ prev.title }}</em>
-        <span class="sr-only">Previous</span>
-      </button>
-      <button
-        type="button"
-        class="nb-nav__btn nb-nav__btn--next"
-        :disabled="!next"
-        @click="go(next)"
-      >
-        <span aria-hidden="true">→</span>
-        <em v-if="next">{{ next.title }}</em>
-        <span class="sr-only">Next</span>
-      </button>
-    </nav>
-    <div
-      v-else
-      class="nb-nav"
-      aria-hidden="true"
-    />
+        <button
+          type="button"
+          class="nb-nav__btn"
+          :disabled="!prev"
+          @click="go(prev)"
+        >
+          <span aria-hidden="true">←</span>
+          <em v-if="prev">{{ prev.title }}</em>
+          <span class="sr-only">Previous</span>
+        </button>
+        <button
+          type="button"
+          class="nb-nav__btn nb-nav__btn--next"
+          :disabled="!next"
+          @click="go(next)"
+        >
+          <span aria-hidden="true">→</span>
+          <em v-if="next">{{ next.title }}</em>
+          <span class="sr-only">Next</span>
+        </button>
+      </nav>
+      <div
+        v-else
+        class="nb-nav"
+        aria-hidden="true"
+      />
+    </div>
   </aside>
 </template>
 
 <style scoped>
 .manuscript-reader {
+  container-type: size;
+  --nb-pad: calc(var(--nb-shift) + 0.5rem);
+  --nb-navh: 3rem;
   --nb-sheet: light-dark(#fcfaf5, #19191a);
   --nb-rule: color-mix(in srgb, var(--ink) 9%, transparent);
   --nb-lh: 1.9rem;
 }
 
+/* One group: the sheets with the two turn links right under them. The group is
+   the largest 5:7 portrait that fits the space, so the sheet never changes size
+   with its text, and the links stay with the sheet instead of the screen edge. */
+.nb-group {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: min(100cqw - 2 * var(--nb-pad), (100cqh - var(--nb-navh)) * 5 / 7);
+}
+
+.nb-stack {
+  position: relative;
+}
+
 .nb-sheets {
-  position: absolute;
-  top: 0;
-  right: calc(var(--nb-shift) + 0.5rem);
-  left: calc(var(--nb-shift) + 0.5rem);
-  /* The sheet never resizes with its text: a portrait page, 5:7 at most. */
-  height: min(100%, calc((100cqw - 2 * (var(--nb-shift) + 0.5rem)) * 1.4));
+  position: relative;
+  aspect-ratio: 5 / 7;
+  width: 100%;
 }
 
 .nb-page {
@@ -516,8 +564,9 @@ useEventListener(window, 'wheel', onWheel, { passive: true, capture: true })
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 2.2rem;
-  padding: 0.9rem calc(var(--nb-shift) + 0.5rem) 0;
+  box-sizing: border-box;
+  height: var(--nb-navh);
+  padding: 1.3rem 0 0;
   font: 0.7rem/1 var(--font-mono);
   color: var(--muted);
 }
