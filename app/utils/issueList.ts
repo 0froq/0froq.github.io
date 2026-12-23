@@ -66,6 +66,17 @@ function blockLines(node: unknown): string {
   return lines.join('\n')
 }
 
+function listLines(node: unknown): string[] {
+  if (!Array.isArray(node)) return []
+  const lines: string[] = []
+  for (const child of node.slice(2)) {
+    if (!Array.isArray(child) || child[0] !== 'li') continue
+    const text = nodeLines(child).trim()
+    if (text) lines.push(text)
+  }
+  return lines
+}
+
 /** Cairn tag lines, including ATX headings that ate the first `#`. */
 function parseTagLine(text: string): string[] | null {
   const parts = text.split(/\s+/).filter(Boolean)
@@ -153,6 +164,27 @@ export function issueSlip(body: unknown, fallback?: string): string {
     if (joined) {
       if (joined.length <= 240) return joined
       return `${joined
+        .slice(0, 240)
+        .replace(/\s+\S*$/, '')
+        .trimEnd()}…`
+    }
+
+    const list: string[] = []
+    for (const node of nodes) {
+      if (!Array.isArray(node)) continue
+      const tag = node[0]
+      if (tag !== 'ul' && tag !== 'ol') continue
+      for (const item of listLines(node)) {
+        if (!isProse(item)) continue
+        list.push(item)
+        if (list.join('\n').length > 200) break
+      }
+      if (list.join('\n').length > 200) break
+    }
+    const fromList = list.join('\n').trim()
+    if (fromList) {
+      if (fromList.length <= 240) return fromList
+      return `${fromList
         .slice(0, 240)
         .replace(/\s+\S*$/, '')
         .trimEnd()}…`

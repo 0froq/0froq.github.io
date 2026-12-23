@@ -38,6 +38,29 @@ describe('issue summary fallbacks', () => {
     expect(issueSlip(body)).toBe('阳光怎么看 /\n都在强人所难 /\n外面再温暖 /')
   })
 
+  it('falls back to list items when the note has no prose paragraphs', () => {
+    const body = {
+      type: 'minimark',
+      value: [
+        ['hr', {}],
+        ['p', {}, '#work'],
+        ['ul', {}, ['li', {}, 'nvim 配置尝试弄完'], ['li', {}, '快捷键（VS Code）可能需要调整']],
+      ],
+    }
+    expect(issueSlip(body)).toBe('nvim 配置尝试弄完\n快捷键（VS Code）可能需要调整')
+  })
+
+  it('keeps prose paragraphs ahead of lists', () => {
+    const body = {
+      type: 'minimark',
+      value: [
+        ['p', {}, '先写一段正文。'],
+        ['ul', {}, ['li', {}, '列表项']],
+      ],
+    }
+    expect(issueSlip(body)).toBe('先写一段正文。')
+  })
+
   it('keeps line breaks between blockquote paragraphs', () => {
     const body = {
       type: 'minimark',
