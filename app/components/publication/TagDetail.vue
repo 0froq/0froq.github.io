@@ -134,10 +134,12 @@ const skeletonTagWidth = computed(
               :key="i"
             >
               <div
-                class="group/entry grid grid-cols-[4.2rem_minmax(0,1fr)] items-baseline gap-x-2.5 py-2 no-underline"
+                class="group/entry grid grid-cols-[4.4rem_minmax(0,1fr)] items-start gap-x-2.5 py-2 no-underline"
               >
-                <span class="font-mono text-[0.56rem] uppercase leading-none tracking-[0.08em]">
-                  <SkeletonText class="w-[3rem]" />
+                <span
+                  class="pt-[0.38rem] font-mono text-[0.65rem] uppercase leading-none tracking-[0.07em] md:pt-[0.5rem]"
+                >
+                  <SkeletonText class="w-[3.4rem]" />
                 </span>
                 <div class="flex min-w-0 flex-wrap items-baseline gap-x-3">
                   <span
@@ -241,11 +243,11 @@ const skeletonTagWidth = computed(
           >
             <NuxtLink
               :to="item.entry.path"
-              class="group/entry grid grid-cols-[4.2rem_minmax(0,1fr)] items-baseline gap-x-2.5 py-2 no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
+              class="group/entry grid grid-cols-[4.4rem_minmax(0,1fr)] items-start gap-x-2.5 py-2 no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
               @click="remember(route.fullPath)"
             >
               <span
-                class="font-mono text-[0.56rem] uppercase leading-none tracking-[0.08em] text-muted/85 transition-colors duration-200 group-hover/entry:text-ink/75"
+                class="pt-[0.38rem] font-mono text-[0.65rem] uppercase leading-none tracking-[0.07em] text-muted transition-colors duration-200 group-hover/entry:text-ink/80 md:pt-[0.5rem]"
               >
                 {{ item.label }}
               </span>
