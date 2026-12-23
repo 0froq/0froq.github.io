@@ -33,7 +33,14 @@ const centerRow = computed(() => {
   const row = rows.value.find(item => item.id === centerId.value)
   return row && !isManuscriptWheelFold(row) ? row : null
 })
-const currentYear = computed(() => centerRow.value?.year ?? null)
+const initialYear = computed(() => {
+  const list = rows.value
+  if (!list.length) return null
+  const anchor = centerId.value ?? landingId() ?? list[0]!.id
+  const row = list.find(item => item.id === anchor)
+  return row && !isManuscriptWheelFold(row) ? row.year : null
+})
+const currentYear = computed(() => centerRow.value?.year ?? initialYear.value)
 const yearDigits = computed(() => {
   const year = currentYear.value
   if (year == null) return []
