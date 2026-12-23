@@ -13,19 +13,9 @@ const props = withDefaults(
   },
 )
 
-const skeletonRows = [
-  '9.5rem',
-  '7.5rem',
-  '11rem',
-  '8rem',
-  '10rem',
-  '6.5rem',
-  '9rem',
-  '8.5rem',
-  '11.5rem',
-  '7.8rem',
-  '10.4rem',
-  '8.8rem',
+const skeletonGroups = [
+  { width: '4.2rem', rows: ['9.5rem', '7.5rem'] },
+  { width: '5.8rem', rows: ['11rem', '8rem', '10rem', '6.5rem', '9rem'] },
 ]
 
 const route = useRoute()
@@ -40,6 +30,13 @@ const sectionCounts = computed(() =>
       count: props.entries.filter(item => item.room === section.slug).length,
     }))
     .filter(section => section.count > 0),
+)
+
+const groupedEntries = computed(() =>
+  sectionCounts.value.map(section => ({
+    ...section,
+    entries: props.entries.filter(item => item.room === section.slug),
+  })),
 )
 
 const titleSize = computed(() => {
@@ -128,39 +125,38 @@ const skeletonTagWidth = computed(
             </div>
           </aside>
 
-          <ol class="entries m-0 min-w-0 list-none p-0">
-            <li
-              v-for="(width, i) in skeletonRows"
-              :key="i"
+          <div class="entries m-0 min-w-0">
+            <section
+              v-for="(group, gi) in skeletonGroups"
+              :key="gi"
+              :class="gi ? 'mt-7' : undefined"
             >
-              <div
-                class="group/entry grid grid-cols-[4.4rem_minmax(0,1fr)] items-start gap-x-2.5 py-2 no-underline"
-              >
-                <span
-                  class="pt-[0.38rem] font-mono text-[0.65rem] uppercase leading-none tracking-[0.07em] md:pt-[0.5rem]"
-                >
-                  <SkeletonText class="w-[3.4rem]" />
+              <header class="flex items-baseline gap-x-2.5 border-b border-line/45 pb-1.5">
+                <span class="font-mono text-[0.65rem] uppercase leading-none tracking-[0.12em]">
+                  <SkeletonText :style="{ width: group.width }" />
                 </span>
-                <div class="flex min-w-0 flex-wrap items-baseline gap-x-3">
-                  <span
-                    class="min-w-0 font-serif text-xl leading-[1.12] tracking-tight md:text-2xl"
+              </header>
+              <ol class="mt-1 m-0 min-w-0 list-none p-0">
+                <li
+                  v-for="(width, i) in group.rows"
+                  :key="i"
+                >
+                  <div
+                    class="group/entry grid grid-cols-[4.6rem_minmax(0,1fr)] items-baseline gap-x-3 py-2 no-underline"
                   >
-                    <SkeletonText :style="{ width }" />
-                  </span>
-                  <span class="flex items-baseline gap-x-2">
-                    <SkeletonBar
-                      width="0.55rem"
-                      height="0.3rem"
-                    />
-                    <SkeletonBar
-                      width="3.4rem"
-                      height="0.45rem"
-                    />
-                  </span>
-                </div>
-              </div>
-            </li>
-          </ol>
+                    <span class="font-mono text-xs leading-none">
+                      <SkeletonText class="w-[3.7rem]" />
+                    </span>
+                    <span
+                      class="min-w-0 font-serif text-xl leading-[1.12] tracking-tight md:text-2xl"
+                    >
+                      <SkeletonText :style="{ width }" />
+                    </span>
+                  </div>
+                </li>
+              </ol>
+            </section>
+          </div>
         </div>
       </template>
 
@@ -236,44 +232,54 @@ const skeletonTagWidth = computed(
           </div>
         </aside>
 
-        <ol class="entries m-0 min-w-0 list-none p-0">
-          <li
-            v-for="item in entries"
-            :key="item.entry.path"
+        <div class="entries m-0 min-w-0">
+          <section
+            v-for="(group, gi) in groupedEntries"
+            :key="group.slug"
+            :class="gi ? 'mt-7' : undefined"
           >
-            <NuxtLink
-              :to="item.entry.path"
-              class="group/entry grid grid-cols-[4.4rem_minmax(0,1fr)] items-start gap-x-2.5 py-2 no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
-              @click="remember(route.fullPath)"
-            >
-              <span
-                class="pt-[0.38rem] font-mono text-[0.65rem] uppercase leading-none tracking-[0.07em] text-muted transition-colors duration-200 group-hover/entry:text-ink/80 md:pt-[0.5rem]"
+            <header class="flex items-baseline gap-x-2.5 border-b border-line/45 pb-1.5">
+              <h2
+                class="m-0 font-mono text-[0.65rem] font-normal uppercase leading-none tracking-[0.12em] text-ink/75"
               >
-                {{ item.label }}
+                {{ group.label }}
+              </h2>
+              <span class="font-mono text-[0.6rem] leading-none text-muted/65 tabular-nums">
+                {{ group.count }}
               </span>
-              <span class="flex min-w-0 flex-wrap items-baseline gap-x-3">
-                <span
-                  class="min-w-0 font-serif text-xl leading-[1.12] tracking-tight text-ink/90 transition-colors duration-200 group-hover/entry:text-colored-ink group-focus-visible/entry:text-colored-ink md:text-2xl"
+            </header>
+            <ol class="mt-1 m-0 min-w-0 list-none p-0">
+              <li
+                v-for="item in group.entries"
+                :key="item.entry.path"
+              >
+                <NuxtLink
+                  :to="item.entry.path"
+                  class="group/entry grid grid-cols-[4.6rem_minmax(0,1fr)] items-baseline gap-x-3 py-2 no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
+                  @click="remember(route.fullPath)"
                 >
-                  {{ item.entry.title }}
-                </span>
-                <template v-if="item.entry.created">
-                  <span
-                    aria-hidden="true"
-                    class="font-mono text-xs leading-none text-muted/40"
-                    >·</span
-                  >
                   <time
-                    class="whitespace-nowrap font-mono text-xs tracking-wide text-muted tabular-nums"
+                    v-if="item.entry.created"
+                    class="whitespace-nowrap font-mono text-[0.625rem] leading-none tracking-[0.04em] text-muted/90 tabular-nums transition-colors duration-200 group-hover/entry:text-ink/70"
                     :datetime="item.entry.created"
                   >
                     {{ issueDate(item.entry.created) }}
                   </time>
-                </template>
-              </span>
-            </NuxtLink>
-          </li>
-        </ol>
+                  <span
+                    v-else
+                    class="font-mono text-[0.625rem] leading-none text-muted/50"
+                    >—</span
+                  >
+                  <span
+                    class="min-w-0 font-serif text-xl leading-[1.12] tracking-tight text-ink/90 transition-colors duration-200 group-hover/entry:text-colored-ink group-focus-visible/entry:text-colored-ink md:text-2xl"
+                  >
+                    {{ item.entry.title }}
+                  </span>
+                </NuxtLink>
+              </li>
+            </ol>
+          </section>
+        </div>
       </div>
     </div>
 
