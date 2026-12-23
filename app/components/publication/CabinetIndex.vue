@@ -9,12 +9,14 @@ withDefaults(
   },
 )
 
-const cabinetSketchRows = [
-  ['42%', '88%', '64%'],
-  ['54%', '82%', '58%'],
-  ['38%', '90%', '70%'],
-  ['48%', '76%', '52%'],
-  ['44%', '84%', '60%'],
+const cabinetSketchSlips = [
+  { title: '62%', lines: ['94%', '88%', '56%'] },
+  { title: '54%', lines: ['90%', '72%'] },
+  { title: '70%', lines: ['92%'] },
+  { title: '48%', lines: ['88%', '80%'] },
+  { title: '64%', lines: [] },
+  { title: '52%', lines: ['86%', '74%'] },
+  { title: '66%', lines: ['94%'] },
 ]
 
 function cabinetTouched(item: LayerEntry) {
@@ -39,59 +41,52 @@ function cabinetTouched(item: LayerEntry) {
 
     <ol
       v-else
+      class="cb-cols"
       un-m-0
       un-p-0
       un-list-none
-      un-flex
       un-w-full
-      un-flex-col
-      un-gap-9
+      un-md:columns-3
+      un-gap-x-4
     >
       <template v-if="skeleton">
         <li
-          v-for="(row, i) in cabinetSketchRows"
+          v-for="(slip, i) in cabinetSketchSlips"
           :key="i"
+          class="break-inside-avoid"
+          un-mb-4
         >
           <div
-            class="group/row ink-host"
-            un-relative
-            un-p-block-2
-            un-pl-12
-            un-pr-4
-            un-flex
-            un-flex-col
-            un-text-inherit
-            un-decoration-none
-            un-gap-2.5
+            class="cb-slip grid gap-2.5 rounded-[2px_3px_3px_2px] border border-line/75 bg-[color-mix(in_srgb,var(--paper)_94%,var(--ink))] shadow-[0_6px_18px_-14px_var(--float-shadow)]"
           >
             <span
               un-flex
-              un-min-w-0
-              un-flex-wrap
-              un-items-baseline
-              un-gap-x-4
-              un-gap-y-1
+              un-font-mono
+              un-text-xs
+              un-tracking-[0.1em]
+              un-uppercase
+              un-tabular-nums
+              un-text-muted
             >
-              <span
-                class="text-xl text-ink/90 leading-snug tracking-tight min-w-0 md:text-2xl"
-                un-font-serif
-                :style="{ width: row[0] }"
-              >
-                <SkeletonText />
-              </span>
-              <span class="text-xs text-muted tracking-wide shrink-0 tabular-nums font-mono">
-                <SkeletonText class="w-[4.5rem]" />
-              </span>
+              <SkeletonText class="w-[4.6rem]" />
             </span>
             <span
-              aria-hidden="true"
-              class="bg-ink/25 h-px w-10 block"
-            />
-            <p
-              class="text-[0.95rem] text-muted leading-relaxed m-0 max-w-[36em] font-serif whitespace-pre-line md:text-base"
+              un-min-w-0
+              un-font-serif
+              un-text="[1.35rem] strong"
+              un-leading="[1.25]"
             >
-              <SkeletonText :style="{ width: row[1] }" />
-              <SkeletonText :style="{ width: row[2] }" />
+              <SkeletonText :style="{ width: slip.title }" />
+            </span>
+            <p
+              v-if="slip.lines.length"
+              class="m-0 font-serif text-[0.95rem] leading-[1.6] text-muted"
+            >
+              <SkeletonText
+                v-for="(width, j) in slip.lines"
+                :key="j"
+                :style="{ width }"
+              />
             </p>
           </div>
         </li>
@@ -101,18 +96,15 @@ function cabinetTouched(item: LayerEntry) {
         v-else
         :key="item.path"
         :data-kind="item.kind"
+        class="break-inside-avoid"
+        un-mb-4
       >
         <PublicationEntryLink
           v-slot="{ shown }"
           :entry="item"
           arrow="title"
-          class="group/row ink-host"
+          class="cb-slip ink-host grid gap-2.5 rounded-[2px_3px_3px_2px] border border-line/75 bg-[color-mix(in_srgb,var(--paper)_94%,var(--ink))] text-inherit no-underline shadow-[0_6px_18px_-14px_var(--float-shadow)] transition duration-200 ease-paper group/slip"
           data-ink-frame
-          un-flex
-          un-flex-col
-          un-text-inherit
-          un-decoration-none
-          un-gap-2.5
           direct
         >
           <span
@@ -120,47 +112,57 @@ function cabinetTouched(item: LayerEntry) {
             un-min-w-0
             un-flex-wrap
             un-items-baseline
-            un-gap-x-4
-            un-gap-y-1
+            un-gap-x-2
+            un-font-mono
+            un-text-xs
+            un-tracking-[0.1em]
+            un-tabular-nums
+            un-text-muted
           >
-            <span
-              class="text-xl text-ink/90 leading-snug tracking-tight min-w-0 md:text-2xl group-data-[rest]/row:text-ink group-data-[void]/row:text-muted/50 group-focus-visible/row:text-ink group-hover/row:text-ink"
-              un-font-serif
-              :data-ink="shown ? 'mark' : undefined"
-              :data-hover-ink="shown ? undefined : 'mark'"
-              >{{ item.title }}</span
-            >
-            <span
-              v-if="isIssueEvergreen(item)"
-              un-shrink-0
-              un-font-serif
-              un-italic
-              un-text="base green-600/80 dark:green-300/80"
-              un-tracking-wide
-              un-leading-none
-              >evergreen</span
-            >
             <time
               v-if="item.created"
-              class="text-xs text-muted tracking-wide shrink-0 tabular-nums font-mono group-data-[rest]/row:text-ink group-focus-visible/row:text-ink group-hover/row:text-ink"
+              un-uppercase
               :datetime="item.created"
               >{{ issueDate(item.created) }}</time
             >
             <time
               v-if="cabinetTouched(item)"
-              class="text-xs text-muted tracking-wide shrink-0 tabular-nums font-mono group-data-[rest]/row:text-ink group-focus-visible/row:text-ink group-hover/row:text-ink"
+              un-uppercase
               :datetime="item.last_modified"
               >{{ cabinetTouched(item) }}</time
             >
+            <template v-if="isIssueEvergreen(item)">
+              <span
+                aria-hidden="true"
+                un-opacity-60
+                >·</span
+              >
+              <span
+                un-shrink-0
+                un-font-serif
+                un-italic
+                un-text="base green-600/80 dark:green-300/80"
+                un-tracking-wide
+                un-leading-none
+                >evergreen</span
+              >
+            </template>
           </span>
           <span
-            aria-hidden="true"
-            class="bg-ink/25 h-px w-10 block group-data-[pin]/row:bg-colored-ink group-data-[rest]/row:bg-ink/55"
-          />
+            un-min-w-0
+            un-font-serif
+            un-text="
+              [1.35rem] strong group-data-[void]/slip:text-muted/50
+            "
+            un-leading="[1.25]"
+            :data-ink="shown ? 'mark' : undefined"
+            :data-hover-ink="shown ? undefined : 'mark'"
+            >{{ item.title }}</span
+          >
           <p
             v-if="item.slip"
-            class="text-[0.95rem] text-muted leading-relaxed m-0 max-w-[36em] font-serif whitespace-pre-line md:text-base group-data-[rest]/row:text-ink/80 group-data-[void]/row:text-muted/40 group-hover/row:text-ink/80"
-            un-line-clamp-2
+            class="m-0 font-serif text-[0.95rem] leading-[1.6] text-muted whitespace-pre-line group-data-[void]/slip:text-muted/40"
+            un-line-clamp-5
           >
             {{ item.slip }}
           </p>
@@ -171,7 +173,42 @@ function cabinetTouched(item: LayerEntry) {
 </template>
 
 <style scoped>
-.cabinet-index {
-  min-height: 0;
+/* The cabinet links open straight away (no peek rail), so the list takes the full
+   hub width the masonry needs instead of the default list reading measure. */
+.cabinet-index :deep(.hub-shell__axis) {
+  max-width: 62rem;
+}
+
+.cabinet-index :deep(.hub-shell__rail) {
+  display: none;
+}
+
+/* EntryLink brings row paddings for the arrow gutter; a slip is its own sheet. */
+.cb-slip {
+  padding: 1.05rem 1.15rem 1.15rem;
+  transform: rotate(var(--cb-tilt, 0deg));
+}
+
+.cb-cols > li:nth-child(3n + 1) {
+  --cb-tilt: -0.4deg;
+}
+
+.cb-cols > li:nth-child(3n + 2) {
+  --cb-tilt: 0.3deg;
+}
+
+.cb-cols > li[data-kind='evergreen'] .cb-slip {
+  border-left: 2px solid var(--callout-tip);
+}
+
+a.cb-slip:hover {
+  border-color: var(--muted);
+  transform: translateY(-3px) rotate(0deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-slip {
+    transition: none;
+  }
 }
 </style>
