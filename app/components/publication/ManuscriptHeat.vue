@@ -330,7 +330,7 @@ watch(
             un-items-center
             un-overflow-hidden
             un-w="[1ch]"
-            un-h="[1em]"
+            un-h="[1.5em]"
           >
             <SkeletonBar
               width="0.72ch"
@@ -503,7 +503,7 @@ watch(
           un-block
           un-overflow-hidden
           un-w="[1ch]"
-          un-h="[1em]"
+          un-h="[1.5em]"
         >
           <Transition :name="yearRoll === 'back' ? 'year-back' : 'year-fwd'">
             <span
@@ -512,7 +512,7 @@ watch(
               un-block
               un-text-center
               un-w="[1ch]"
-              un-leading-none
+              un-leading="[1.5]"
               >{{ digit }}</span
             >
           </Transition>
