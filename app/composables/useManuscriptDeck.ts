@@ -5,6 +5,7 @@ export interface ManuscriptDeck {
   readingEntry: ComputedRef<LayerEntry | null>
   readingPrev: ComputedRef<LayerEntry | null>
   readingNext: ComputedRef<LayerEntry | null>
+  readingList: ComputedRef<LayerEntry[]>
   openReading: (entry: LayerEntry) => void
 }
 
@@ -38,6 +39,7 @@ export function provideManuscriptDeck(items: MaybeRefOrGetter<LayerEntry[]>) {
     readingEntry,
     readingPrev,
     readingNext,
+    readingList: ordered,
     openReading,
   }
   provide(manuscriptDeckKey, deck)

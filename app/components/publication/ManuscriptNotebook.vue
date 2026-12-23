@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useEventListener, useResizeObserver } from '@vueuse/core'
+
 const props = withDefaults(
   defineProps<{
     entry?: LayerEntry | null
@@ -11,9 +13,9 @@ const props = withDefaults(
 )
 
 const deck = useManuscriptDeck()
-const scrollEl = ref<HTMLElement | null>(null)
-const turn = ref<'open' | 'prev' | 'next'>('open')
-let turnTarget: string | null = null
+const sheetsEl = ref<HTMLElement | null>(null)
+const natural = ref<number | null>(null)
+const more = ref(false)
 
 const path = computed(() => props.entry?.path ?? '')
 
@@ -27,50 +29,113 @@ const { data: page } = useAsyncData(
   { watch: [() => path.value] },
 )
 
-const currentPage = computed(() => {
-  const value = page.value
-  return value && props.entry && value.path === props.entry.path ? value : null
-})
+// Pages that were read once keep their text, so a page sliding aside does not blank out.
+const docs = shallowRef<Record<string, NonNullable<typeof page.value>>>({})
+watch(
+  page,
+  value => {
+    if (value) docs.value = { ...docs.value, [value.path]: value }
+  },
+  { immediate: true },
+)
 
+const list = computed(() => deck?.readingList.value ?? (props.entry ? [props.entry] : []))
+const index = computed(() => list.value.findIndex(item => item.path === path.value))
 const prev = computed(() => deck?.readingPrev.value ?? null)
 const next = computed(() => deck?.readingNext.value ?? null)
 
-const meta = computed(() => {
-  const entry = props.entry
-  if (!entry) return ''
+interface Sheet {
+  key: string
+  d: -1 | 0 | 1
+  entry: LayerEntry | null
+}
+
+const sheets = computed<Sheet[]>(() => {
+  if (props.skeleton || !props.entry) {
+    return ([-1, 0, 1] as const).map(d => ({ key: `ph${d}`, d, entry: null }))
+  }
+  const out: Sheet[] = []
+  const at = index.value
+  for (const d of [-1, 0, 1] as const) {
+    const entry = at < 0 ? (d === 0 ? props.entry : null) : (list.value[at + d] ?? null)
+    if (entry) out.push({ key: entry.path, d, entry })
+  }
+  return out
+})
+
+function metaOf(entry: LayerEntry) {
   const bits: string[] = []
   if (entry.created) bits.push(issueDate(entry.created))
   if (entry.words) bits.push(`${formatCompact(entry.words)} words`)
   return bits.join(' · ')
-})
-
-function go(entry: LayerEntry, direction: 'prev' | 'next') {
-  turnTarget = entry.path
-  turn.value = direction
-  deck?.openReading(entry)
 }
 
-function excerptOf(entry: LayerEntry) {
-  const raw = entry.description?.trim() || entry.slip?.trim() || ''
-  return raw.replace(/\s+/g, ' ').trim()
+function go(entry: LayerEntry | null) {
+  if (entry) deck?.openReading(entry)
 }
 
+function currentBody() {
+  return sheetsEl.value?.querySelector<HTMLElement>('[data-d="0"] .nb-body') ?? null
+}
+
+function updateMore() {
+  const body = currentBody()
+  more.value = !!body && body.scrollTop + body.clientHeight < body.scrollHeight - 4
+}
+
+function measure() {
+  const sheet = sheetsEl.value?.querySelector<HTMLElement>('[data-d="0"]')
+  const head = sheet?.querySelector<HTMLElement>('.nb-head')
+  const body = sheet?.querySelector<HTMLElement>('.nb-body')
+  const flow = sheet?.querySelector<HTMLElement>('.nb-flow')
+  const folio = sheet?.querySelector<HTMLElement>('.nb-folio')
+  if (!head || !body || !flow || !folio) return
+  const lh = Number.parseFloat(getComputedStyle(body).lineHeight) || 30
+  const text = Math.ceil(flow.offsetHeight / lh) * lh
+  natural.value = Math.ceil(head.offsetHeight + text + lh * 0.5 + folio.offsetHeight + 2)
+  updateMore()
+}
+
+const observed = ref<HTMLElement | null>(null)
+useResizeObserver(observed, measure)
+
+function settle() {
+  nextTick(() => {
+    observed.value = sheetsEl.value?.querySelector<HTMLElement>('[data-d="0"] .nb-flow') ?? null
+    measure()
+  })
+}
+
+watch(() => [path.value, page.value?.path], settle, { flush: 'post' })
 watch(
-  () => props.entry?.path,
-  (nextPath, prevPath) => {
-    if (nextPath === prevPath) return
-    if (turnTarget === nextPath) turnTarget = null
-    else turn.value = 'open'
+  path,
+  () => {
     nextTick(() => {
-      scrollEl.value?.scrollTo({ top: 0 })
+      const body = currentBody()
+      if (body) body.scrollTop = 0
+      updateMore()
     })
   },
+  { flush: 'post' },
 )
+
+onMounted(() => {
+  settle()
+  document.fonts?.ready.then(settle)
+})
+useEventListener(window, 'resize', measure, { passive: true })
+useEventListener(window, 'keydown', event => {
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+  const target = event.target as HTMLElement | null
+  if (target?.closest('input, textarea, select, [contenteditable]')) return
+  if (event.key === 'ArrowLeft') go(prev.value)
+  else if (event.key === 'ArrowRight') go(next.value)
+})
 </script>
 
 <template>
   <aside
-    class="manuscript-reader pt-0 pb-[calc(var(--site-footer)+0.5rem)] lg:flex-1 lg:pt-[calc(var(--hub-pad-top)+var(--hub-body-pad-top))] lg:pb-[var(--hub-pad-bottom)]"
+    class="manuscript-reader [--nb-shift:1rem] lg:[--nb-shift:2.6rem] pt-0 pb-[calc(var(--site-footer)+0.5rem)] lg:flex-1 lg:pt-[calc(var(--hub-pad-top)+var(--hub-body-pad-top))] lg:pb-[var(--hub-pad-bottom)]"
     aria-label="Notebook"
     un-relative
     un-flex
@@ -80,9 +145,9 @@ watch(
     un-w-full
     un-box-border
     un-shrink-0
-    un-h="[min(60dvh,38rem)]"
-    un-min-h="[20rem]"
-    un-md:h="[min(62dvh,40rem)]"
+    un-h="[min(68dvh,42rem)]"
+    un-min-h="[24rem]"
+    un-md:h="[min(70dvh,44rem)]"
     un-lg:h-full
     un-lg:min-h-full
     un-lg:w-auto
@@ -91,388 +156,365 @@ watch(
     un-lg:shrink
   >
     <div
-      class="manuscript-reader__book relative mx-auto h-full min-h-0 w-full max-w-[42rem] lg:mx-0 lg:max-w-none"
+      ref="sheetsEl"
+      class="nb-stack relative min-h-0 flex-1 [container-type:inline-size]"
     >
-      <div
-        class="manuscript-reader__sheet relative z-1 flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[4px] border border-line/70 bg-paper"
+      <TransitionGroup
+        tag="div"
+        name="nb-sheet"
+        class="nb-sheets"
+        :style="natural ? { '--nb-nat': `${natural}px` } : undefined"
       >
-        <div class="manuscript-reader__stage relative min-h-0 flex-1 overflow-hidden bg-paper">
-          <Transition :name="`page-${turn}`">
-            <article
-              :key="skeleton ? 'skeleton' : (entry?.path ?? 'empty')"
-              class="manuscript-reader__page absolute inset-0 flex flex-col bg-paper"
-            >
-              <template v-if="skeleton">
-                <header class="shrink-0 border-b border-line/55 pt-4 pr-5 pb-4 pl-7">
-                  <div class="flex items-center justify-between gap-4">
-                    <span class="font-serif text-sm leading-none">
-                      <SkeletonText class="w-[3.2rem]" />
-                    </span>
-                    <span class="font-mono text-[0.62rem] leading-none">
-                      <SkeletonText class="w-[7rem]" />
-                    </span>
-                  </div>
-                  <div class="mt-3.5 font-serif text-[1.7rem] leading-[1.12]">
-                    <SkeletonText class="w-[46%]" />
-                  </div>
-                </header>
-                <div class="min-h-0 flex-1 overflow-hidden py-4 pr-5 pl-7">
-                  <div class="flex flex-col gap-2.5">
-                    <SkeletonText class="w-[92%]" />
-                    <SkeletonText class="w-[86%]" />
-                    <SkeletonText class="w-[94%]" />
-                    <SkeletonText class="w-[62%]" />
-                    <SkeletonText class="mt-2 w-[88%]" />
-                    <SkeletonText class="w-[74%]" />
-                    <SkeletonText class="w-[58%]" />
-                  </div>
-                </div>
-              </template>
-
-              <template v-else-if="entry">
-                <header class="shrink-0 border-b border-line/55 pt-4 pr-5 pb-4 pl-7">
-                  <div class="flex items-center justify-between gap-4">
-                    <span class="font-serif text-sm leading-none text-muted italic">notebook</span>
-                    <p
-                      v-if="meta"
-                      class="m-0 truncate font-mono text-[0.62rem] leading-none tracking-[0.08em] text-muted/85 uppercase tabular-nums"
-                    >
-                      {{ meta }}
-                    </p>
-                  </div>
-                  <h1
-                    class="mt-3.5 mb-0 font-serif text-[1.7rem] leading-[1.12] font-normal tracking-[-0.015em] text-ink"
-                  >
-                    {{ entry.title }}
-                  </h1>
-                </header>
-
-                <div
-                  ref="scrollEl"
-                  class="min-h-0 flex-1 overflow-y-auto overscroll-contain py-4 pr-5 pl-7"
-                >
-                  <div
-                    v-if="currentPage"
-                    data-md-content
-                    class="manuscript-reader__prose"
-                    un-prose="~"
-                    un-relative
-                    un-min-w-0
-                    un-text="[1.02rem] ink"
-                    un-leading="[1.85]"
-                  >
-                    <ContentRenderer :value="currentPage" />
-                  </div>
-                  <div
-                    v-else
-                    class="flex flex-col gap-2.5 pt-1"
-                    aria-hidden="true"
-                  >
-                    <SkeletonText class="w-[92%]" />
-                    <SkeletonText class="w-[86%]" />
-                    <SkeletonText class="w-[94%]" />
-                    <SkeletonText class="w-[62%]" />
-                    <SkeletonText class="mt-2 w-[88%]" />
-                    <SkeletonText class="w-[74%]" />
-                  </div>
-                </div>
-              </template>
-
-              <template v-else>
-                <header class="shrink-0 border-b border-line/55 pt-4 pr-5 pb-4 pl-7">
-                  <span class="font-serif text-sm leading-none text-muted italic">notebook</span>
-                </header>
-                <p class="m-0 py-6 pr-5 pl-7 font-serif text-[0.95rem] text-muted italic">
-                  Nothing here yet.
-                </p>
-              </template>
-            </article>
-          </Transition>
-        </div>
-
-        <footer
-          v-if="skeleton"
-          class="shrink-0 border-t border-line/55 px-3 py-3"
-          aria-hidden="true"
+        <article
+          v-for="sheet in sheets"
+          :key="sheet.key"
+          class="nb-page"
+          :data-d="sheet.d"
+          :aria-hidden="sheet.d !== 0 || undefined"
+          :inert="sheet.d !== 0 || undefined"
+          :style="{ '--d': sheet.d, '--ad': Math.abs(sheet.d), 'zIndex': 10 - Math.abs(sheet.d) }"
+          @click="sheet.d !== 0 && go(sheet.entry)"
         >
-          <div class="grid grid-cols-2 gap-2">
-            <span
-              v-for="i in 2"
-              :key="i"
-              class="block rounded-[2px] border border-line/55 px-3 py-2.5"
-            >
-              <SkeletonText class="w-[2.8rem]" />
-              <SkeletonText class="mt-1.5 w-[5.5rem]" />
-              <SkeletonText class="mt-1.5 w-[4rem]" />
-            </span>
-          </div>
-        </footer>
+          <header class="nb-head">
+            <template v-if="!sheet.entry">
+              <div class="nb-meta">
+                <SkeletonText class="w-[3.2rem]" />
+                <SkeletonText class="w-[7rem]" />
+              </div>
+              <div class="nb-title">
+                <SkeletonText class="w-[46%]" />
+              </div>
+            </template>
+            <template v-else>
+              <div class="nb-meta">
+                <span class="italic">notebook</span>
+                <span class="truncate tabular-nums">{{ metaOf(sheet.entry) }}</span>
+              </div>
+              <component
+                :is="sheet.d === 0 ? 'h1' : 'p'"
+                class="nb-title"
+              >
+                {{ sheet.entry.title }}
+              </component>
+            </template>
+          </header>
 
-        <footer
-          v-else-if="prev || next"
-          class="shrink-0 border-t border-line/55 px-3 py-3"
-        >
-          <nav
-            class="grid grid-cols-2 gap-2"
-            aria-label="Other manuscripts"
+          <div
+            class="nb-body"
+            :class="{ 'is-more': sheet.d === 0 && more }"
+            @scroll.passive="sheet.d === 0 && updateMore()"
           >
-            <button
-              v-if="prev"
-              type="button"
-              class="group/nav min-w-0 rounded-[2px] border border-line/55 px-3 py-2.5 text-left no-underline transition-colors duration-150 hover:border-muted/70 focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
-              @click="go(prev, 'prev')"
-            >
-              <span
-                class="flex items-center gap-1.5 font-mono text-[0.56rem] leading-none tracking-[0.1em] text-muted/80 uppercase transition-colors group-hover/nav:text-ink/70"
+            <div class="nb-flow">
+              <template v-if="!sheet.entry">
+                <SkeletonText
+                  v-for="w in sheet.d === 0 ? ['92%', '86%', '94%', '62%', '88%', '74%'] : []"
+                  :key="w"
+                  :style="{ width: w }"
+                />
+              </template>
+              <div
+                v-else-if="docs[sheet.entry.path]"
+                data-md-content
+                class="nb-prose"
+                un-prose="~"
+                un-relative
+                un-min-w-0
+                un-text="ink"
               >
-                <span aria-hidden="true">←</span>
-                <span>Previous</span>
-              </span>
-              <span
-                class="mt-1.5 block truncate font-serif text-[0.96rem] leading-snug text-ink/90 transition-colors group-hover/nav:text-colored-ink"
-              >
-                {{ prev.title }}
-              </span>
-              <span
-                v-if="prev.created"
-                class="mt-0.5 block font-mono text-[0.58rem] leading-none tracking-[0.04em] text-muted/75 tabular-nums"
-              >
-                {{ issueDate(prev.created) }}
-              </span>
-              <span
-                v-if="excerptOf(prev)"
-                class="mt-1.5 hidden sm:block"
-              >
-                <span
-                  class="block font-serif text-[0.76rem] leading-[1.4] text-muted/65"
-                  un-line-clamp-2
-                  >{{ excerptOf(prev) }}</span
-                >
-              </span>
-            </button>
-            <span
-              v-else
-              aria-hidden="true"
-            />
+                <ContentRenderer :value="docs[sheet.entry.path]!" />
+              </div>
+              <template v-else-if="sheet.d === 0">
+                <SkeletonText
+                  v-for="w in ['92%', '86%', '94%', '62%', '88%', '74%']"
+                  :key="w"
+                  :style="{ width: w }"
+                />
+              </template>
+            </div>
+          </div>
 
-            <button
-              v-if="next"
-              type="button"
-              class="group/nav min-w-0 rounded-[2px] border border-line/55 px-3 py-2.5 text-right no-underline transition-colors duration-150 hover:border-muted/70 focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
-              @click="go(next, 'next')"
-            >
-              <span
-                class="flex items-center justify-end gap-1.5 font-mono text-[0.56rem] leading-none tracking-[0.1em] text-muted/80 uppercase transition-colors group-hover/nav:text-ink/70"
-              >
-                <span>Next</span>
-                <span aria-hidden="true">→</span>
-              </span>
-              <span
-                class="mt-1.5 block truncate font-serif text-[0.96rem] leading-snug text-ink/90 transition-colors group-hover/nav:text-colored-ink"
-              >
-                {{ next.title }}
-              </span>
-              <span
-                v-if="next.created"
-                class="mt-0.5 block font-mono text-[0.58rem] leading-none tracking-[0.04em] text-muted/75 tabular-nums"
-              >
-                {{ issueDate(next.created) }}
-              </span>
-              <span
-                v-if="excerptOf(next)"
-                class="mt-1.5 hidden sm:block"
-              >
-                <span
-                  class="block font-serif text-[0.76rem] leading-[1.4] text-muted/65"
-                  un-line-clamp-2
-                  >{{ excerptOf(next) }}</span
-                >
-              </span>
-            </button>
+          <footer class="nb-folio">
+            <span class="nb-hint">{{ sheet.d === 0 && more ? '↓ more' : '' }}</span>
             <span
-              v-else
-              aria-hidden="true"
-            />
-          </nav>
-        </footer>
-      </div>
+              v-if="sheet.entry && sheet.d === 0 && index >= 0"
+              class="tabular-nums"
+              >{{ index + 1 }} / {{ list.length }}</span
+            >
+          </footer>
+        </article>
+      </TransitionGroup>
     </div>
+
+    <nav
+      v-if="!skeleton"
+      class="nb-nav"
+      aria-label="Other manuscripts"
+    >
+      <button
+        type="button"
+        class="nb-nav__btn"
+        :disabled="!prev"
+        @click="go(prev)"
+      >
+        <span aria-hidden="true">←</span>
+        <em v-if="prev">{{ prev.title }}</em>
+        <span class="sr-only">Previous</span>
+      </button>
+      <button
+        type="button"
+        class="nb-nav__btn nb-nav__btn--next"
+        :disabled="!next"
+        @click="go(next)"
+      >
+        <span aria-hidden="true">→</span>
+        <em v-if="next">{{ next.title }}</em>
+        <span class="sr-only">Next</span>
+      </button>
+    </nav>
+    <div
+      v-else
+      class="nb-nav"
+      aria-hidden="true"
+    />
   </aside>
 </template>
 
 <style scoped>
-.manuscript-reader__prose :deep([role='separator']:first-child) {
-  display: none;
+.manuscript-reader {
+  --nb-sheet: light-dark(#fcfaf5, #19191a);
+  --nb-rule: color-mix(in srgb, var(--ink) 9%, transparent);
+  --nb-lh: 1.9rem;
+  /* a short entry still gets a portrait sheet, about 5:6 */
+  --nb-min: max(22rem, calc((100cqw - 2 * (var(--nb-shift) + 0.5rem)) * 1.2));
 }
 
-.manuscript-reader__prose :deep(div > [role='separator']:first-child + *) {
-  margin-top: 0;
+.nb-sheets {
+  position: absolute;
+  top: 0;
+  right: calc(var(--nb-shift) + 0.5rem);
+  left: calc(var(--nb-shift) + 0.5rem);
+  height: min(100%, max(var(--nb-min), var(--nb-nat, 100%)));
+  transition: height 320ms var(--ease-out);
 }
 
-.manuscript-reader__book::before,
-.manuscript-reader__book::after {
-  content: '';
+.nb-page {
   position: absolute;
   inset: 0;
-  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
-  border-radius: 4px;
-  background: var(--paper);
-  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 2px 3px 3px 2px;
+  background: var(--nb-sheet);
+  box-shadow: 0 8px 24px -16px color-mix(in srgb, var(--ink) 55%, transparent);
+  transform: translateX(calc(var(--d) * var(--nb-shift))) rotate(calc(var(--d) * 2.2deg))
+    scale(calc(1 - var(--ad) * 0.035));
+  transform-origin: 50% 100%;
+  transition:
+    transform 560ms var(--ease-out),
+    opacity 360ms var(--ease-out),
+    filter 360ms var(--ease-out);
 }
 
-.manuscript-reader__book::before {
-  opacity: 0.7;
-  transform: translate(4px, 4px);
+.nb-page:not([data-d='0']) {
+  cursor: pointer;
+  filter: brightness(0.88);
 }
 
-.manuscript-reader__book::after {
-  opacity: 0.4;
-  transform: translate(8px, 8px);
+.nb-page:not([data-d='0']):hover {
+  filter: brightness(0.96);
 }
 
-.manuscript-reader__sheet {
-  animation: diary-open 280ms var(--ease-out) both;
-  box-shadow:
-    0 1px 0 color-mix(in srgb, var(--ink) 14%, var(--paper)),
-    0 10px 28px -20px color-mix(in srgb, var(--ink) 45%, transparent);
-}
-
-.manuscript-reader__stage {
-  perspective: 1600px;
-}
-
-.manuscript-reader__page {
-  backface-visibility: hidden;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-.manuscript-reader__page::before {
+.nb-page::before {
   content: '';
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0.9rem;
+  left: 1.7rem;
   width: 1px;
-  background: color-mix(in srgb, var(--colored-ink) 24%, transparent);
+  background: color-mix(in srgb, var(--colored-ink) 28%, transparent);
   pointer-events: none;
-  z-index: 2;
-}
-
-.manuscript-reader__page::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to left,
-    color-mix(in srgb, var(--ink) 16%, transparent),
-    transparent 34%
-  );
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 260ms var(--ease-out);
-  z-index: 3;
-}
-
-.page-next-leave-active,
-.page-next-enter-active,
-.page-prev-leave-active,
-.page-prev-enter-active {
-  transition:
-    transform 390ms cubic-bezier(0.22, 0.72, 0.22, 1),
-    opacity 260ms var(--ease-out);
-}
-
-.page-next-leave-active,
-.page-prev-leave-active {
-  z-index: 2;
-}
-
-.page-next-enter-active,
-.page-prev-enter-active {
   z-index: 1;
 }
 
-.page-next-leave-active {
-  transform-origin: left center;
+.nb-head {
+  flex: none;
+  padding: 1.25rem 1.4rem 0 2.4rem;
 }
 
-.page-next-leave-active::after {
-  opacity: 1;
+.nb-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 0.9rem;
+  font: 0.62rem/1 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
-.page-next-leave-to {
-  transform: rotateY(-82deg) translateX(-1%);
+.nb-meta > .italic {
+  font: italic 0.875rem/1 var(--font-serif);
+  letter-spacing: 0;
+  text-transform: none;
 }
 
-.page-next-enter-from {
-  opacity: 0.55;
-  transform: translateX(3%);
+.nb-title {
+  margin: 0.9rem 0 0.85rem;
+  font: 400 1.75rem/1.12 var(--font-serif);
+  letter-spacing: -0.015em;
+  color: var(--strong);
 }
 
-.page-prev-leave-active {
-  transform-origin: right center;
-}
-
-.page-prev-leave-active::after {
-  background: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--ink) 16%, transparent),
-    transparent 34%
+.nb-body {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: hidden;
+  padding: 0 1.4rem calc(var(--nb-lh) * 0.5) 2.4rem;
+  border-top: 1px solid var(--nb-rule);
+  font-size: 1.02rem;
+  line-height: var(--nb-lh);
+  color: var(--ink);
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--nb-lh) - 1px),
+    var(--nb-rule) calc(var(--nb-lh) - 1px),
+    var(--nb-rule) var(--nb-lh)
   );
-  opacity: 1;
+  background-attachment: local;
+  scrollbar-width: none;
 }
 
-.page-prev-leave-to {
-  transform: rotateY(82deg) translateX(1%);
+.nb-page[data-d='0'] .nb-body {
+  overflow-y: auto;
 }
 
-.page-prev-enter-from {
-  opacity: 0.55;
-  transform: translateX(-3%);
+.nb-body::-webkit-scrollbar {
+  display: none;
 }
 
-.page-open-leave-active {
-  transition: opacity 120ms ease;
-  z-index: 2;
+.nb-body.is-more {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.6rem), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 2.6rem), transparent);
 }
 
-.page-open-enter-active {
-  transition: opacity 200ms ease;
-  z-index: 1;
+.nb-flow > :deep(.font-skeleton-text) {
+  line-height: var(--nb-lh);
 }
 
-.page-open-leave-to {
+.nb-prose {
+  font-size: 1.02rem;
+  line-height: var(--nb-lh);
+}
+
+.nb-prose :deep(p),
+.nb-prose :deep(ul),
+.nb-prose :deep(ol) {
+  margin: 0;
+}
+
+.nb-prose :deep(:is(p, ul, ol, blockquote, pre, table, h2, h3, h4) + *) {
+  margin-top: var(--nb-lh);
+}
+
+.nb-prose :deep(:is(h1, h2, h3, h4, h5, h6)) {
+  margin-bottom: 0;
+  font-size: 1.2em;
+  line-height: var(--nb-lh);
+}
+
+.nb-prose :deep([role='separator']:first-child) {
+  display: none;
+}
+
+.nb-prose :deep(div > [role='separator']:first-child + *) {
+  margin-top: 0;
+}
+
+.nb-folio {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 2.3rem;
+  padding: 0 1.4rem 0 2.4rem;
+  font: 0.58rem/1 var(--font-mono);
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.nb-hint {
+  color: var(--colored-ink);
+  text-transform: uppercase;
+}
+
+.nb-nav {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.2rem;
+  padding: 0.9rem calc(var(--nb-shift) + 0.5rem) 0;
+  font: 0.7rem/1 var(--font-mono);
+  color: var(--muted);
+}
+
+.nb-nav__btn {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 46%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color 150ms var(--ease-out);
+}
+
+.nb-nav__btn--next {
+  flex-direction: row-reverse;
+  margin-left: auto;
+  text-align: right;
+}
+
+.nb-nav__btn em {
+  overflow: hidden;
+  font: italic 0.95rem/1.2 var(--font-serif);
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nb-nav__btn:hover:not(:disabled),
+.nb-nav__btn:focus-visible {
+  color: var(--colored-ink);
+  outline: none;
+}
+
+.nb-nav__btn:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+.nb-sheet-enter-from,
+.nb-sheet-leave-to {
   opacity: 0;
 }
 
-.page-open-enter-from {
-  opacity: 0;
-}
-
-@keyframes diary-open {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.995);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
+.nb-sheet-leave-active {
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .manuscript-reader__sheet {
-    animation: none;
-  }
-
-  .page-next-leave-active,
-  .page-next-enter-active,
-  .page-prev-leave-active,
-  .page-prev-enter-active,
-  .page-open-leave-active,
-  .page-open-enter-active {
+  .nb-sheets,
+  .nb-page {
     transition: none;
   }
 }
