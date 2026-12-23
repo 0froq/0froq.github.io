@@ -11,6 +11,12 @@ const props = withDefaults(
 
 const peek = usePublicationPeek()
 const deck = useManuscriptDeck()
+const reading = computed(() => deck?.readingEntry.value ?? null)
+const wide = useMin('lg')
+const wheelCellStyle = computed(() => {
+  if (!reading.value || !wide.value) return undefined
+  return { '--wheel-cell': 'clamp(0.82rem, calc((100cqi - 32rem - 1rem) * 0.04), 2.05rem)' }
+})
 const fanDay = computed(() => {
   const created = deck?.activeEntry.value?.created
   return created ? manuscriptDayKey(created) : null
@@ -133,6 +139,7 @@ function onLeave() {
 function dismissPeek() {
   peek.dismiss()
   closePin()
+  deck?.closeReading()
 }
 
 function dropLeaving(day: string) {
@@ -164,9 +171,11 @@ function closePin() {
 }
 
 function onCell(cell: ManuscriptWheelCell, entry: LayerEntry, event: MouseEvent) {
-  const result = peek.activate(entry, event)
-  if (result === 'open' || result === 'pass') return
-  void pin(cell, entry)
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+  event.preventDefault()
+  event.stopImmediatePropagation()
+  pin(cell, entry)
+  deck?.openReading(entry)
 }
 
 function wellMid(root: HTMLElement) {
@@ -365,6 +374,25 @@ watch(
     if (!entry) closePin()
   },
 )
+
+watch(
+  () => deck?.readingEntry.value,
+  entry => {
+    if (!deck) return
+    if (!entry) {
+      closePin()
+      return
+    }
+    for (const row of rows.value) {
+      if (isManuscriptWheelFold(row)) continue
+      const cell = row.cells.find(item => item.entry?.path === entry.path)
+      if (cell?.entry) {
+        pin(cell, cell.entry)
+        break
+      }
+    }
+  },
+)
 </script>
 
 <template>
@@ -546,6 +574,7 @@ watch(
   <div
     v-else
     class="manuscript-wheel-frame"
+    :style="wheelCellStyle"
     un-relative
     un-h-full
     un-min-h-0

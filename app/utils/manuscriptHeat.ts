@@ -285,3 +285,22 @@ export function manuscriptWheel(items: LayerEntry[], now = new Date()): Manuscri
   }
   return chronological.reverse()
 }
+
+/** Chronological reading order: oldest first, newest last. */
+export function manuscriptReadingOrder(items: LayerEntry[]): LayerEntry[] {
+  return items.slice().sort((a, b) => {
+    const byDate = (a.created ?? '').localeCompare(b.created ?? '')
+    return byDate || a.path.localeCompare(b.path)
+  })
+}
+
+export function manuscriptReadingNeighbors(items: LayerEntry[], path: string | null) {
+  if (!path) return { prev: null, next: null }
+  const list = manuscriptReadingOrder(items)
+  const index = list.findIndex(item => item.path === path)
+  if (index < 0) return { prev: null, next: null }
+  return {
+    prev: list[index - 1] ?? null,
+    next: list[index + 1] ?? null,
+  }
+}

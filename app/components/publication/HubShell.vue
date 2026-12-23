@@ -14,6 +14,9 @@ withDefaults(
 )
 
 providePublicationPeek()
+
+const manuscriptDeck = useManuscriptDeck()
+const manuscriptReading = computed(() => manuscriptDeck?.readingEntry.value ?? null)
 </script>
 
 <template>
@@ -40,6 +43,7 @@ providePublicationPeek()
     </h1>
     <div
       class="hub-shell__cluster"
+      :data-manuscript-reading="manuscriptReading ? '' : undefined"
       un-relative
       un-flex
       un-h-full
@@ -55,7 +59,9 @@ providePublicationPeek()
         :class="
           axis === 'list'
             ? 'lg:max-w-176'
-            : 'lg:flex-none lg:w-max lg:max-w-[calc(100%-24rem-1rem)] lg:shrink-0'
+            : manuscriptReading
+              ? 'lg:flex-none lg:w-max lg:max-w-[calc(100%-32rem-1rem)] lg:shrink-0'
+              : 'lg:flex-none lg:w-max lg:max-w-[calc(100%-24rem-1rem)] lg:shrink-0'
         "
         un-relative
         un-min-h-0
@@ -82,10 +88,16 @@ providePublicationPeek()
         <SiteTrackFade edge="top" />
         <SiteTrackFade edge="bottom" />
       </div>
-      <PublicationManuscriptFan
-        v-if="fan"
-        :skeleton="skeleton"
-      />
+      <template v-if="fan">
+        <PublicationManuscriptReader
+          v-if="manuscriptReading"
+          :entry="manuscriptReading"
+        />
+        <PublicationManuscriptFan
+          v-else
+          :skeleton="skeleton"
+        />
+      </template>
       <PublicationHubPeekRail
         v-else
         :axis="axis"
