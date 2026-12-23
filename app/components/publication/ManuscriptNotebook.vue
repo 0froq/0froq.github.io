@@ -1,37 +1,48 @@
 <script setup lang="ts">
-const props = defineProps<{
-  entry: LayerEntry
-}>()
+const props = withDefaults(
+  defineProps<{
+    entry?: LayerEntry | null
+    skeleton?: boolean
+  }>(),
+  {
+    entry: null,
+    skeleton: false,
+  },
+)
 
 const deck = useManuscriptDeck()
 const scrollEl = ref<HTMLElement | null>(null)
 const turn = ref<'open' | 'prev' | 'next'>('open')
 let turnTarget: string | null = null
 
+const path = computed(() => props.entry?.path ?? '')
+
 const { data: page } = useAsyncData(
-  () => `manuscript-reader:${props.entry.path}`,
-  () => queryCollection('publication').path(props.entry.path).first(),
-  { watch: [() => props.entry.path] },
+  () =>
+    props.skeleton ? 'manuscript-notebook:skeleton' : `manuscript-notebook:${path.value || 'none'}`,
+  () => {
+    if (props.skeleton || !path.value) return Promise.resolve(null)
+    return queryCollection('publication').path(path.value).first()
+  },
+  { watch: [() => path.value] },
 )
 
 const currentPage = computed(() => {
   const value = page.value
-  return value && value.path === props.entry.path ? value : null
+  return value && props.entry && value.path === props.entry.path ? value : null
 })
 
 const prev = computed(() => deck?.readingPrev.value ?? null)
 const next = computed(() => deck?.readingNext.value ?? null)
 
 const meta = computed(() => {
+  const entry = props.entry
+  if (!entry) return ''
   const bits: string[] = []
-  if (props.entry.created) bits.push(issueDate(props.entry.created))
-  if (props.entry.words) bits.push(`${formatCompact(props.entry.words)} words`)
+  if (entry.created) bits.push(issueDate(entry.created))
+  if (entry.words) bits.push(`${formatCompact(entry.words)} words`)
   return bits.join(' · ')
 })
-
-function close() {
-  deck?.closeReading()
-}
 
 function go(entry: LayerEntry, direction: 'prev' | 'next') {
   turnTarget = entry.path
@@ -45,9 +56,10 @@ function excerptOf(entry: LayerEntry) {
 }
 
 watch(
-  () => props.entry.path,
-  path => {
-    if (turnTarget === path) turnTarget = null
+  () => props.entry?.path,
+  (nextPath, prevPath) => {
+    if (nextPath === prevPath) return
+    if (turnTarget === nextPath) turnTarget = null
     else turn.value = 'open'
     nextTick(() => {
       scrollEl.value?.scrollTo({ top: 0 })
@@ -58,8 +70,8 @@ watch(
 
 <template>
   <aside
-    class="manuscript-reader pt-0 pb-[calc(var(--site-footer)+0.5rem)] lg:pt-[calc(var(--hub-pad-top)+var(--hub-body-pad-top))] lg:pb-[var(--hub-pad-bottom)]"
-    aria-label="Manuscript"
+    class="manuscript-reader pt-0 pb-[calc(var(--site-footer)+0.5rem)] lg:flex-1 lg:pt-[calc(var(--hub-pad-top)+var(--hub-body-pad-top))] lg:pb-[var(--hub-pad-bottom)]"
+    aria-label="Notebook"
     un-relative
     un-flex
     un-flex-col
@@ -73,11 +85,10 @@ watch(
     un-md:h="[min(62dvh,40rem)]"
     un-lg:h-full
     un-lg:min-h-full
-    un-lg:w="[32rem]"
-    un-lg:min-w="[32rem]"
-    un-lg:max-w="[32rem]"
-    un-lg:flex-none
-    @keydown.esc.stop="close"
+    un-lg:w-auto
+    un-lg:min-w-0
+    un-lg:max-w="[36rem]"
+    un-lg:shrink
   >
     <div
       class="manuscript-reader__book relative mx-auto h-full min-h-0 w-full max-w-[42rem] lg:mx-0 lg:max-w-none"
@@ -88,73 +99,117 @@ watch(
         <div class="manuscript-reader__stage relative min-h-0 flex-1 overflow-hidden bg-paper">
           <Transition :name="`page-${turn}`">
             <article
-              :key="entry.path"
+              :key="skeleton ? 'skeleton' : (entry?.path ?? 'empty')"
               class="manuscript-reader__page absolute inset-0 flex flex-col bg-paper"
             >
-              <header class="shrink-0 border-b border-line/55 pt-4 pr-5 pb-4 pl-7">
-                <div class="flex items-center justify-between gap-4">
-                  <button
-                    type="button"
-                    class="group/back inline-flex items-center gap-[0.4rem] font-serif text-sm leading-none text-muted italic no-underline transition-colors duration-150 hover:text-colored-ink focus-visible:text-colored-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
-                    @click="close"
-                  >
-                    <InkArrow
-                      seed="manuscript-reader-back"
-                      dir="left"
-                      label=""
-                      aria-hidden="true"
-                    />
-                    <span>cards</span>
-                  </button>
-                  <p
-                    v-if="meta"
-                    class="m-0 truncate font-mono text-[0.62rem] leading-none tracking-[0.08em] text-muted/85 uppercase tabular-nums"
-                  >
-                    {{ meta }}
-                  </p>
+              <template v-if="skeleton">
+                <header class="shrink-0 border-b border-line/55 pt-4 pr-5 pb-4 pl-7">
+                  <div class="flex items-center justify-between gap-4">
+                    <span class="font-serif text-sm leading-none">
+                      <SkeletonText class="w-[3.2rem]" />
+                    </span>
+                    <span class="font-mono text-[0.62rem] leading-none">
+                      <SkeletonText class="w-[7rem]" />
+                    </span>
+                  </div>
+                  <div class="mt-3.5 font-serif text-[1.7rem] leading-[1.12]">
+                    <SkeletonText class="w-[46%]" />
+                  </div>
+                </header>
+                <div class="min-h-0 flex-1 overflow-hidden py-4 pr-5 pl-7">
+                  <div class="flex flex-col gap-2.5">
+                    <SkeletonText class="w-[92%]" />
+                    <SkeletonText class="w-[86%]" />
+                    <SkeletonText class="w-[94%]" />
+                    <SkeletonText class="w-[62%]" />
+                    <SkeletonText class="mt-2 w-[88%]" />
+                    <SkeletonText class="w-[74%]" />
+                    <SkeletonText class="w-[58%]" />
+                  </div>
                 </div>
-                <h1
-                  class="mt-3.5 mb-0 font-serif text-[1.7rem] leading-[1.12] font-normal tracking-[-0.015em] text-ink"
-                >
-                  {{ entry.title }}
-                </h1>
-              </header>
+              </template>
 
-              <div
-                ref="scrollEl"
-                class="min-h-0 flex-1 overflow-y-auto overscroll-contain py-4 pr-5 pl-7"
-              >
+              <template v-else-if="entry">
+                <header class="shrink-0 border-b border-line/55 pt-4 pr-5 pb-4 pl-7">
+                  <div class="flex items-center justify-between gap-4">
+                    <span class="font-serif text-sm leading-none text-muted italic">notebook</span>
+                    <p
+                      v-if="meta"
+                      class="m-0 truncate font-mono text-[0.62rem] leading-none tracking-[0.08em] text-muted/85 uppercase tabular-nums"
+                    >
+                      {{ meta }}
+                    </p>
+                  </div>
+                  <h1
+                    class="mt-3.5 mb-0 font-serif text-[1.7rem] leading-[1.12] font-normal tracking-[-0.015em] text-ink"
+                  >
+                    {{ entry.title }}
+                  </h1>
+                </header>
+
                 <div
-                  v-if="currentPage"
-                  data-md-content
-                  class="manuscript-reader__prose"
-                  un-prose="~"
-                  un-relative
-                  un-min-w-0
-                  un-text="[1.02rem] ink"
-                  un-leading="[1.85]"
+                  ref="scrollEl"
+                  class="min-h-0 flex-1 overflow-y-auto overscroll-contain py-4 pr-5 pl-7"
                 >
-                  <ContentRenderer :value="currentPage" />
+                  <div
+                    v-if="currentPage"
+                    data-md-content
+                    class="manuscript-reader__prose"
+                    un-prose="~"
+                    un-relative
+                    un-min-w-0
+                    un-text="[1.02rem] ink"
+                    un-leading="[1.85]"
+                  >
+                    <ContentRenderer :value="currentPage" />
+                  </div>
+                  <div
+                    v-else
+                    class="flex flex-col gap-2.5 pt-1"
+                    aria-hidden="true"
+                  >
+                    <SkeletonText class="w-[92%]" />
+                    <SkeletonText class="w-[86%]" />
+                    <SkeletonText class="w-[94%]" />
+                    <SkeletonText class="w-[62%]" />
+                    <SkeletonText class="mt-2 w-[88%]" />
+                    <SkeletonText class="w-[74%]" />
+                  </div>
                 </div>
-                <div
-                  v-else
-                  class="flex flex-col gap-2.5 pt-1"
-                  aria-hidden="true"
-                >
-                  <SkeletonText class="w-[92%]" />
-                  <SkeletonText class="w-[86%]" />
-                  <SkeletonText class="w-[94%]" />
-                  <SkeletonText class="w-[62%]" />
-                  <SkeletonText class="mt-2 w-[88%]" />
-                  <SkeletonText class="w-[74%]" />
-                </div>
-              </div>
+              </template>
+
+              <template v-else>
+                <header class="shrink-0 border-b border-line/55 pt-4 pr-5 pb-4 pl-7">
+                  <span class="font-serif text-sm leading-none text-muted italic">notebook</span>
+                </header>
+                <p class="m-0 py-6 pr-5 pl-7 font-serif text-[0.95rem] text-muted italic">
+                  Nothing here yet.
+                </p>
+              </template>
             </article>
           </Transition>
         </div>
 
         <footer
-          v-if="prev || next"
+          v-if="skeleton"
+          class="shrink-0 border-t border-line/55 px-3 py-3"
+          aria-hidden="true"
+        >
+          <div class="grid grid-cols-2 gap-2">
+            <span
+              v-for="i in 2"
+              :key="i"
+              class="block rounded-[2px] border border-line/55 px-3 py-2.5"
+            >
+              <SkeletonText class="w-[2.8rem]" />
+              <SkeletonText class="mt-1.5 w-[5.5rem]" />
+              <SkeletonText class="mt-1.5 w-[4rem]" />
+            </span>
+          </div>
+        </footer>
+
+        <footer
+          v-else-if="prev || next"
           class="shrink-0 border-t border-line/55 px-3 py-3"
         >
           <nav

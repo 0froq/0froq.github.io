@@ -3,12 +3,12 @@ withDefaults(
   defineProps<{
     title?: string
     axis?: 'list' | 'wheel'
-    fan?: boolean
+    notebook?: boolean
     skeleton?: boolean
   }>(),
   {
     axis: 'list',
-    fan: false,
+    notebook: false,
     skeleton: false,
   },
 )
@@ -43,7 +43,6 @@ const manuscriptReading = computed(() => manuscriptDeck?.readingEntry.value ?? n
     </h1>
     <div
       class="hub-shell__cluster"
-      :data-manuscript-reading="manuscriptReading ? '' : undefined"
       un-relative
       un-flex
       un-h-full
@@ -59,9 +58,7 @@ const manuscriptReading = computed(() => manuscriptDeck?.readingEntry.value ?? n
         :class="
           axis === 'list'
             ? 'lg:max-w-176'
-            : manuscriptReading
-              ? 'lg:flex-none lg:w-max lg:max-w-[calc(100%-32rem-1rem)] lg:shrink-0'
-              : 'lg:flex-none lg:w-max lg:max-w-[calc(100%-24rem-1rem)] lg:shrink-0'
+            : 'lg:flex-none lg:w-max lg:max-w-[calc(100%-24rem-1rem)] lg:shrink-0'
         "
         un-relative
         un-min-h-0
@@ -88,13 +85,9 @@ const manuscriptReading = computed(() => manuscriptDeck?.readingEntry.value ?? n
         <SiteTrackFade edge="top" />
         <SiteTrackFade edge="bottom" />
       </div>
-      <template v-if="fan">
-        <PublicationManuscriptReader
-          v-if="manuscriptReading"
+      <template v-if="notebook">
+        <PublicationManuscriptNotebook
           :entry="manuscriptReading"
-        />
-        <PublicationManuscriptFan
-          v-else
           :skeleton="skeleton"
         />
       </template>

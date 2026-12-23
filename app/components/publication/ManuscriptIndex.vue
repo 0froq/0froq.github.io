@@ -17,7 +17,7 @@ provideManuscriptDeck(() => props.items)
     class="manuscript-index"
     title="Manuscript"
     axis="wheel"
-    fan
+    notebook
     :skeleton="skeleton"
   >
     <PublicationManuscriptHeat

@@ -9,16 +9,10 @@ const props = withDefaults(
   },
 )
 
-const peek = usePublicationPeek()
 const deck = useManuscriptDeck()
-const reading = computed(() => deck?.readingEntry.value ?? null)
-const wide = useMin('lg')
-const wheelCellStyle = computed(() => {
-  if (!reading.value || !wide.value) return undefined
-  return { '--wheel-cell': 'clamp(0.82rem, calc((100cqi - 32rem - 1rem) * 0.04), 2.05rem)' }
-})
-const fanDay = computed(() => {
-  const created = deck?.activeEntry.value?.created
+const readingEntry = computed(() => deck?.readingEntry.value ?? null)
+const selectedDay = computed(() => {
+  const created = readingEntry.value?.created
   return created ? manuscriptDayKey(created) : null
 })
 const { pulse, reset } = useSiteChromeAway()
@@ -51,18 +45,7 @@ watch(currentYear, (now, prev) => {
   yearRoll.value = now > prev ? 'back' : 'fwd'
 })
 
-const pinned = ref<ManuscriptWheelCell | null>(null)
-const leaving = ref<ManuscriptWheelCell[]>([])
 const LIVE_SPAN = 8
-
-/** Clicked cell, but only while that entry is still the one in play. */
-const heldPin = computed(() => {
-  const pin = pinned.value
-  const path = pin?.entry?.path
-  if (!path) return null
-  if (deck?.focusPath.value === path || deck?.activeEntry.value?.path === path) return pin
-  return null
-})
 
 const liveMonths = computed(() => {
   const list = rows.value
@@ -76,33 +59,18 @@ const liveMonths = computed(() => {
   const from = Math.max(0, index - LIVE_SPAN)
   const to = Math.min(list.length - 1, index + LIVE_SPAN)
   for (let i = from; i <= to; i++) ids.add(list[i]!.id)
-  const pinnedRow = heldPin.value?.rowId
-  if (pinnedRow) ids.add(pinnedRow)
-  for (const cell of leaving.value) ids.add(cell.rowId)
   return ids
 })
 
-function pinId(cell: ManuscriptWheelCell | null) {
-  return cell?.entry?.path ?? null
-}
-
 function showsRing(day: string) {
-  return (
-    heldPin.value?.key === day ||
-    leaving.value.some(cell => cell.key === day) ||
-    fanDay.value === day
-  )
-}
-
-function isPinnedEntry(entry: LayerEntry) {
-  return heldPin.value?.entry?.path === entry.path || deck?.activeEntry.value?.path === entry.path
+  return selectedDay.value === day
 }
 
 function cellFillClass(entry: LayerEntry) {
   return [
     {
       'is-void': entry.status === 'void',
-      'is-pinned': isPinnedEntry(entry),
+      'is-pinned': readingEntry.value?.path === entry.path,
     },
   ]
 }
@@ -110,7 +78,6 @@ function cellFillClass(entry: LayerEntry) {
 function cellMark(cell: ManuscriptWheelCell) {
   return {
     'is-in-focus': cell.monthId === centerId.value,
-    'is-fan-active': fanDay.value === cell.key,
     'is-today': cell.today,
     'is-future': cell.future,
   }
@@ -123,59 +90,12 @@ function cellStyle(cell: ManuscriptWheelCell, row: ManuscriptWheelMonth) {
   }
 }
 
-let hoverPath = ''
-
-function onEnter(entry: LayerEntry) {
-  if (hoverPath === entry.path) return
-  hoverPath = entry.path
-  peek.hover(entry)
-}
-
-function onLeave() {
-  hoverPath = ''
-  peek.leave()
-}
-
-function dismissPeek() {
-  peek.dismiss()
-  closePin()
-  deck?.closeReading()
-}
-
-function dropLeaving(day: string) {
-  leaving.value = leaving.value.filter(cell => cell.key !== day)
-}
-
-function pin(cell: ManuscriptWheelCell, entry: LayerEntry) {
-  if (pinId(pinned.value) === entry.path) return
-  const prev = pinned.value
-  const next: ManuscriptWheelCell = {
-    ...cell,
-    entry,
-  }
-  if (prev && prev.key !== cell.key)
-    leaving.value = [...leaving.value.filter(item => item.key !== prev.key), prev]
-  pinned.value = next
-  deck?.focusEntry(entry)
-  if (cell.rowId !== centerId.value) scrollIdIntoCenter(cell.rowId)
-}
-
-function closePin() {
-  const prev = pinned.value
-  if (!prev) return
-  pinned.value = null
-  if (fanDay.value === prev.key) return
-  if (leaving.value.some(cell => cell.key === prev.key)) return
-  leaving.value = [...leaving.value.filter(item => item.key !== prev.key), prev]
-  window.setTimeout(() => dropLeaving(prev.key), 160)
-}
-
 function onCell(cell: ManuscriptWheelCell, entry: LayerEntry, event: MouseEvent) {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
   event.preventDefault()
   event.stopImmediatePropagation()
-  pin(cell, entry)
   deck?.openReading(entry)
+  if (cell.rowId !== centerId.value) scrollIdIntoCenter(cell.rowId)
 }
 
 function wellMid(root: HTMLElement) {
@@ -250,33 +170,12 @@ function applyScroll() {
   const prevCenter = centerId.value
   measure()
   if (centerId.value !== prevCenter) paceCenter()
-  // A click can nudge this scroller without leaving the month. Rebuilding the
-  // fan is for a month change, not for every scroll event.
-  const monthChanged = centerId.value !== gestureMonth
-  if (monthChanged || deck?.moving.value) deck?.bump()
   clearTimeout(gestureTimer)
   gestureTimer = setTimeout(() => {
     gestureMonth = null
     delete scroller.value?.dataset.snap
   }, 500)
 }
-
-watch(centerId, id => {
-  deck?.setCenter(id)
-})
-
-watch(fanDay, (day, prev) => {
-  if (!prev || prev === day || heldPin.value?.key === prev) return
-  if (leaving.value.some(cell => cell.key === prev)) return
-  for (const row of rows.value) {
-    if (isManuscriptWheelFold(row)) continue
-    const cell = row.cells.find(item => item.key === prev)
-    if (!cell) continue
-    leaving.value = [...leaving.value.filter(item => item.key !== prev), cell]
-    window.setTimeout(() => dropLeaving(prev), 160)
-    return
-  }
-})
 
 function scrollIdIntoCenter(id: string) {
   const root = scroller.value
@@ -302,10 +201,6 @@ function landingId() {
 }
 
 function onKey(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
-    dismissPeek()
-    return
-  }
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
   const list = rows.value
   if (!list.length) return
@@ -369,27 +264,15 @@ watch(rows, () => {
 })
 
 watch(
-  () => peek.pinned.value,
-  entry => {
-    if (!entry) closePin()
-  },
-)
-
-watch(
-  () => deck?.readingEntry.value,
-  entry => {
-    if (!deck) return
-    if (!entry) {
-      closePin()
-      return
-    }
+  () => deck?.readingEntry.value?.path,
+  path => {
+    if (!path) return
     for (const row of rows.value) {
       if (isManuscriptWheelFold(row)) continue
-      const cell = row.cells.find(item => item.entry?.path === entry.path)
-      if (cell?.entry) {
-        pin(cell, cell.entry)
-        break
-      }
+      const cell = row.cells.find(item => item.entry?.path === path)
+      if (!cell) continue
+      if (cell.rowId !== centerId.value) scrollIdIntoCenter(cell.rowId)
+      break
     }
   },
 )
@@ -574,7 +457,6 @@ watch(
   <div
     v-else
     class="manuscript-wheel-frame"
-    :style="wheelCellStyle"
     un-relative
     un-h-full
     un-min-h-0
@@ -641,7 +523,6 @@ watch(
       aria-label="Manuscript months"
       :aria-activedescendant="centerId ? `manuscript-month-${centerId}` : undefined"
       @keydown="onKey"
-      @click="dismissPeek"
     >
       <div class="manuscript-wheel__space" />
       <div
@@ -742,10 +623,6 @@ watch(
                       :href="cell.entry.path"
                       :aria-label="cell.entry.title"
                       @click.stop="onCell(cell, cell.entry, $event)"
-                      @pointerenter="onEnter(cell.entry)"
-                      @pointerleave="onLeave"
-                      @focus="onEnter(cell.entry)"
-                      @blur="onLeave"
                     >
                       <span
                         class="manuscript-wheel__sketch is-fill"
