@@ -14,8 +14,9 @@ const props = withDefaults(
 )
 
 const skeletonGroups = [
-  { width: '4.2rem', rows: ['9.5rem', '7.5rem'] },
-  { width: '5.8rem', rows: ['11rem', '8rem', '10rem', '6.5rem', '9rem'] },
+  { width: '4.2rem', rows: ['9.5rem', '7.5rem'], small: false },
+  { width: '5.8rem', rows: ['11rem', '8rem', '10rem', '6.5rem', '9rem'], small: true },
+  { width: '4.4rem', rows: [] as string[], small: false },
 ]
 
 const route = useRoute()
@@ -23,13 +24,11 @@ const { remember } = useIssueArticleReturn()
 
 const hashPath = computed(() => inkGlyphPath(`tags.detail:${props.tag}`, 'hash'))
 const sectionCounts = computed(() =>
-  publicationSections
-    .map(section => ({
-      slug: section.slug,
-      label: section.label,
-      count: props.entries.filter(item => item.room === section.slug).length,
-    }))
-    .filter(section => section.count > 0),
+  publicationSections.map(section => ({
+    slug: section.slug,
+    label: section.label,
+    count: props.entries.filter(item => item.room === section.slug).length,
+  })),
 )
 
 const groupedEntries = computed(() =>
@@ -40,8 +39,8 @@ const groupedEntries = computed(() =>
 )
 
 const titleSize = computed(() => {
-  const fit = 17.5 / (0.5 * props.tag.length + 0.68)
-  return `min(${Math.min(4.4, fit).toFixed(2)}rem, 12vw)`
+  const fit = 14.4 / (0.5 * props.tag.length + 0.68)
+  return `min(${Math.min(3.6, fit).toFixed(2)}rem, 12vw)`
 })
 
 const skeletonTagWidth = computed(
@@ -58,28 +57,26 @@ const skeletonTagWidth = computed(
   >
     <div class="tag-scroll">
       <template v-if="skeleton">
-        <div
-          class="detail-layout grid grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)] gap-x-20 gap-y-10 max-lg:grid-cols-1"
-        >
-          <aside class="detail-side self-start lg:sticky lg:top-[1.25rem]">
-            <span
-              class="group/back mb-7 inline-flex items-center gap-[0.45rem] font-serif text-base leading-none text-muted italic no-underline"
-            >
-              <InkArrow
-                seed="tags-back"
-                dir="left"
-                label=""
-                aria-hidden="true"
-              />
-              <SkeletonText class="w-[2.2rem]" />
-            </span>
+        <header class="mb-6 border-b border-line/60 pb-5">
+          <span
+            class="inline-flex items-center gap-[0.45rem] font-serif text-base leading-none text-muted italic"
+          >
+            <InkArrow
+              seed="tags-back"
+              dir="left"
+              label=""
+              aria-hidden="true"
+            />
+            <SkeletonText class="w-[2.2rem]" />
+          </span>
 
+          <div class="mt-1 flex flex-wrap items-end gap-x-8 gap-y-2">
             <h1
-              class="detail-display m-0 flex items-center gap-[0.12em] font-serif font-normal leading-[0.82] tracking-[-0.02em] text-ink italic"
+              class="m-0 flex items-start gap-[0.1em] font-serif font-normal leading-[0.82] tracking-[-0.02em] text-ink italic"
               :style="{ fontSize: titleSize }"
             >
               <svg
-                class="hash block h-[0.52em] w-[0.52em] shrink-0 overflow-visible text-colored-ink"
+                class="block h-[0.58em] w-[0.58em] shrink-0 overflow-visible text-colored-ink"
                 viewBox="0 0 24 24"
                 aria-hidden="true"
               >
@@ -94,83 +91,64 @@ const skeletonTagWidth = computed(
               </svg>
               <SkeletonText :style="{ width: skeletonTagWidth }" />
             </h1>
-
-            <div class="mt-8 border-t border-line/55 pt-4">
-              <p
-                class="m-0 flex items-baseline gap-1.5 font-mono text-[0.65rem] uppercase tracking-[0.12em] text-muted"
-              >
-                <SkeletonText class="w-[4.8rem]" />
-              </p>
-              <ul class="mt-3 m-0 flex list-none flex-col gap-2 p-0">
-                <li
-                  v-for="i in 2"
-                  :key="i"
-                  class="flex items-center gap-x-2.5"
-                >
-                  <span
-                    class="shrink-0 font-mono text-[0.58rem] uppercase leading-none tracking-[0.08em]"
-                  >
-                    <SkeletonText class="w-[2.8rem]" />
-                  </span>
-                  <span
-                    class="flex-1 border-b border-dotted border-line/60"
-                    aria-hidden="true"
-                  />
-                  <SkeletonBar
-                    width="1rem"
-                    height="0.45rem"
-                  />
-                </li>
-              </ul>
-            </div>
-          </aside>
-
-          <div class="entries m-0 min-w-0">
-            <section
-              v-for="(group, gi) in skeletonGroups"
-              :key="gi"
-              :class="gi ? 'mt-7' : undefined"
-            >
-              <header class="flex items-baseline gap-x-2.5 border-b border-line/45 pb-1.5">
-                <span class="font-mono text-[0.65rem] uppercase leading-none tracking-[0.12em]">
-                  <SkeletonText :style="{ width: group.width }" />
-                </span>
-              </header>
-              <ol class="mt-1 m-0 min-w-0 list-none p-0">
-                <li
-                  v-for="(width, i) in group.rows"
-                  :key="i"
-                >
-                  <div
-                    class="group/entry grid grid-cols-[4.6rem_minmax(0,1fr)] items-baseline gap-x-3 py-2 no-underline"
-                  >
-                    <span class="font-mono text-xs leading-none">
-                      <SkeletonText class="w-[3.7rem]" />
-                    </span>
-                    <span
-                      class="min-w-0 font-serif text-xl leading-[1.12] tracking-tight md:text-2xl"
-                    >
-                      <SkeletonText :style="{ width }" />
-                    </span>
-                  </div>
-                </li>
-              </ol>
-            </section>
+            <span class="block pb-[0.2rem] font-mono text-[0.7rem] leading-none tracking-[0.04em]">
+              <SkeletonText class="w-[4.6rem]" />
+            </span>
           </div>
+        </header>
+
+        <div class="grid grid-cols-3 gap-x-10 gap-y-10 max-lg:grid-cols-1">
+          <section
+            v-for="(group, gi) in skeletonGroups"
+            :key="gi"
+          >
+            <header class="flex items-baseline gap-x-2.5 border-b border-line/45 pb-1.5">
+              <span class="font-mono text-[0.65rem] uppercase leading-none tracking-[0.12em]">
+                <SkeletonText :style="{ width: group.width }" />
+              </span>
+              <span class="font-mono text-[0.6rem] leading-none">
+                <SkeletonText class="w-[0.5rem]" />
+              </span>
+            </header>
+            <ol
+              v-if="group.rows.length"
+              class="mt-1 m-0 min-w-0 list-none p-0"
+            >
+              <li
+                v-for="(width, i) in group.rows"
+                :key="i"
+              >
+                <div class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-[0.3rem]">
+                  <span
+                    class="min-w-0 font-serif leading-[1.3]"
+                    :class="group.small ? 'text-[1.2rem]' : 'text-[1.3rem]'"
+                  >
+                    <SkeletonText :style="{ width }" />
+                  </span>
+                  <span class="font-mono text-[0.6rem] leading-none">
+                    <SkeletonText class="w-[2.6rem]" />
+                  </span>
+                </div>
+              </li>
+            </ol>
+            <div
+              v-else
+              class="mt-[0.4rem] font-serif text-base leading-normal"
+            >
+              <SkeletonText class="w-[7rem]" />
+            </div>
+          </section>
         </div>
       </template>
 
-      <div
-        v-else
-        class="detail-layout grid grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)] gap-x-20 gap-y-10 max-lg:grid-cols-1"
-      >
-        <aside class="detail-side self-start lg:sticky lg:top-[1.25rem]">
+      <template v-else>
+        <header class="mb-6 border-b border-line/60 pb-5">
           <NuxtLink
             to="/tags"
-            class="group/back mb-7 inline-flex items-center gap-[0.45rem] font-serif text-base leading-none text-muted italic no-underline transition-colors duration-150 hover:text-colored-ink focus-visible:text-colored-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
+            class="group/back inline-flex items-center gap-[0.45rem] font-serif text-base leading-none text-muted italic no-underline transition-colors duration-150 hover:text-colored-ink focus-visible:text-colored-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2 motion-reduce:transition-none"
           >
             <InkArrow
-              class="transition-transform duration-200 group-hover/back:-translate-x-[0.16em] group-focus-visible/back:-translate-x-[0.16em]"
+              class="transition-transform duration-200 group-hover/back:-translate-x-[0.16em] group-focus-visible/back:-translate-x-[0.16em] motion-reduce:transition-none"
               seed="tags-back"
               dir="left"
               label=""
@@ -179,108 +157,93 @@ const skeletonTagWidth = computed(
             <span>tags</span>
           </NuxtLink>
 
-          <h1
-            class="detail-display m-0 flex items-center gap-[0.12em] font-serif font-normal leading-[0.82] tracking-[-0.02em] text-ink italic"
-            :style="{ fontSize: titleSize }"
-          >
-            <svg
-              class="hash block h-[0.52em] w-[0.52em] shrink-0 overflow-visible text-colored-ink"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
+          <div class="mt-1 flex flex-wrap items-end gap-x-8 gap-y-2">
+            <h1
+              class="m-0 flex items-start gap-[0.1em] font-serif font-normal leading-[0.82] tracking-[-0.02em] text-ink italic"
+              :style="{ fontSize: titleSize }"
             >
-              <path
-                :d="hashPath"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.45"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-            <span class="break-words">{{ tag }}</span>
-          </h1>
-
-          <div class="mt-8 border-t border-line/55 pt-4">
-            <p
-              class="m-0 flex items-baseline gap-1.5 font-mono text-[0.65rem] uppercase tracking-[0.12em] text-muted"
-            >
-              <span class="text-sm leading-none tracking-normal text-ink/85 tabular-nums">{{
-                entries.length
-              }}</span>
-              <span>entries</span>
-            </p>
-            <ul class="mt-3 m-0 flex list-none flex-col gap-2 p-0">
-              <li
-                v-for="section in sectionCounts"
-                :key="section.slug"
-                class="flex items-center gap-x-2.5"
+              <svg
+                class="block h-[0.58em] w-[0.58em] shrink-0 overflow-visible text-colored-ink"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
               >
-                <span
-                  class="shrink-0 font-mono text-[0.58rem] leading-none tracking-[0.08em] uppercase text-muted"
-                >
-                  {{ section.label }}
-                </span>
-                <span
-                  class="flex-1 border-b border-dotted border-line/60"
-                  aria-hidden="true"
+                <path
+                  :d="hashPath"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.45"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
                 />
-                <span class="shrink-0 font-mono text-xs leading-none text-ink/80 tabular-nums">{{
-                  section.count
-                }}</span>
-              </li>
-            </ul>
+              </svg>
+              <span class="break-words">{{ tag }}</span>
+            </h1>
+            <p
+              class="m-0 pb-[0.2rem] font-mono text-[0.7rem] leading-none tracking-[0.04em] text-muted tabular-nums"
+            >
+              {{ entries.length }} entries
+            </p>
           </div>
-        </aside>
+        </header>
 
-        <div class="entries m-0 min-w-0">
+        <div class="grid grid-cols-3 gap-x-10 gap-y-10 max-lg:grid-cols-1">
           <section
-            v-for="(group, gi) in groupedEntries"
+            v-for="group in groupedEntries"
             :key="group.slug"
-            :class="gi ? 'mt-7' : undefined"
           >
             <header class="flex items-baseline gap-x-2.5 border-b border-line/45 pb-1.5">
               <h2
-                class="m-0 font-mono text-[0.65rem] font-normal uppercase leading-none tracking-[0.12em] text-ink/75"
+                class="m-0 font-mono text-[0.65rem] font-normal uppercase leading-none tracking-[0.12em] text-muted"
               >
                 {{ group.label }}
               </h2>
-              <span class="font-mono text-[0.6rem] leading-none text-muted/65 tabular-nums">
+              <span class="font-mono text-[0.6rem] leading-none text-muted/70 tabular-nums">
                 {{ group.count }}
               </span>
             </header>
-            <ol class="mt-1 m-0 min-w-0 list-none p-0">
+            <ol
+              v-if="group.entries.length"
+              class="mt-1 m-0 min-w-0 list-none p-0"
+            >
               <li
                 v-for="item in group.entries"
                 :key="item.entry.path"
               >
                 <NuxtLink
                   :to="item.entry.path"
-                  class="group/entry grid grid-cols-[4.6rem_minmax(0,1fr)] items-baseline gap-x-3 py-2 no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
+                  class="group/entry grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-[0.3rem] no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
                   @click="remember(route.fullPath)"
                 >
-                  <time
-                    v-if="item.entry.created"
-                    class="whitespace-nowrap font-mono text-[0.625rem] leading-none tracking-[0.04em] text-muted/90 tabular-nums transition-colors duration-200 group-hover/entry:text-ink/70"
-                    :datetime="item.entry.created"
-                  >
-                    {{ issueDate(item.entry.created) }}
-                  </time>
                   <span
-                    v-else
-                    class="font-mono text-[0.625rem] leading-none text-muted/50"
-                    >—</span
-                  >
-                  <span
-                    class="min-w-0 font-serif text-xl leading-[1.12] tracking-tight text-ink/90 transition-colors duration-200 group-hover/entry:text-colored-ink group-focus-visible/entry:text-colored-ink md:text-2xl"
+                    class="min-w-0 font-serif leading-[1.3] text-ink transition-colors duration-200 group-hover/entry:text-colored-ink group-focus-visible/entry:text-colored-ink motion-reduce:transition-none"
+                    :class="group.slug === 'manuscript' ? 'text-[1.2rem]' : 'text-[1.3rem]'"
                   >
                     {{ item.entry.title }}
                   </span>
+                  <time
+                    v-if="item.entry.created"
+                    class="whitespace-nowrap text-right font-mono text-[0.6rem] leading-none tracking-[0.03em] text-muted tabular-nums transition-colors duration-200 group-hover/entry:text-ink/70 motion-reduce:transition-none"
+                    :datetime="item.entry.created"
+                  >
+                    {{ issueDate(item.entry.created).slice(2) }}
+                  </time>
+                  <span
+                    v-else
+                    class="text-right font-mono text-[0.6rem] leading-none text-muted/50"
+                    >—</span
+                  >
                 </NuxtLink>
               </li>
             </ol>
+            <p
+              v-else
+              class="mt-[0.4rem] mb-0 font-serif text-base leading-normal text-muted italic"
+            >
+              nothing filed here yet
+            </p>
           </section>
         </div>
-      </div>
+      </template>
     </div>
 
     <div
@@ -323,11 +286,5 @@ const skeletonTagWidth = computed(
     transparent 100%
   );
   pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .detail-display {
-    transition: none;
-  }
 }
 </style>
