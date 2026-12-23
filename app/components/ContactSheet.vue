@@ -131,9 +131,7 @@ onBeforeUnmount(() => {
       un-relative
       un-w-full
       un-max-w="[36rem]"
-      un-bg-cream
       un-rounded="[2px]"
-      un-shadow="[0_1px_2px_var(--shadow),0_16px_30px_-14px_var(--float-shadow)]"
       un-pt="[2rem] md:[2.4rem]"
       un-pb="[2.2rem] md:[2.6rem]"
       un-pr="[1.5rem] md:[2.8rem]"
@@ -212,7 +210,7 @@ onBeforeUnmount(() => {
           un-gap-y-2.5
           un-font-serif
           un-italic
-          un-text="[1rem] colored-ink"
+          un-text="[1rem] muted"
           un-leading-snug
         >
           <span
@@ -239,8 +237,7 @@ onBeforeUnmount(() => {
             un-inline-flex
             un-items-center
             un-gap="[0.45em]"
-            un-text-colored-ink
-            un-opacity-85
+            un-text-muted
           >
             <SkeletonBar
               width="1.25em"
@@ -282,9 +279,7 @@ onBeforeUnmount(() => {
       un-relative
       un-w-full
       un-max-w="[36rem]"
-      un-bg-cream
       un-rounded="[2px]"
-      un-shadow="[0_1px_2px_var(--shadow),0_16px_30px_-14px_var(--float-shadow)]"
       un-pt="[2rem] md:[2.4rem]"
       un-pb="[2.2rem] md:[2.6rem]"
       un-pr="[1.5rem] md:[2.8rem]"
@@ -352,9 +347,11 @@ onBeforeUnmount(() => {
             un-font-inherit
             un-italic
             un-whitespace-nowrap
-            un-text-colored-ink
+            un-text-ink
             un-decoration-none
+            un-transition-colors
             un-touch-manipulation
+            un-hover:text-colored-ink
             :aria-label="`${item.label} ${item.handle}`"
           >
             <span aria-hidden="true">
@@ -381,9 +378,11 @@ onBeforeUnmount(() => {
             un-font-inherit
             un-italic
             un-whitespace-nowrap
-            un-text-colored-ink
+            un-text-ink
             un-decoration-none
+            un-transition-colors
             un-touch-manipulation
+            un-hover:text-colored-ink
             :aria-label="`Copy ${item.label} ${item.handle}`"
             @click="copyText(item)"
           >
@@ -434,10 +433,12 @@ onBeforeUnmount(() => {
             un-font-inherit
             un-italic
             un-whitespace-normal
-            un-text-colored-ink
+            un-text-ink
             un-decoration-none
+            un-transition-colors
             un-touch-manipulation
             un-sm:whitespace-nowrap
+            un-hover:text-colored-ink
             :aria-label="`${item.label} ${item.handle}`"
           >
             <span aria-hidden="true">
@@ -478,7 +479,7 @@ onBeforeUnmount(() => {
           un-gap-y-2.5
           un-font-serif
           un-italic
-          un-text="[1rem] colored-ink"
+          un-text="[1rem] muted"
           un-leading-snug
         >
           <template
@@ -504,9 +505,10 @@ onBeforeUnmount(() => {
               un-py="[0.15em]"
               un-font-inherit
               un-italic
-              un-text-colored-ink
               un-decoration-none
+              un-transition-colors
               un-touch-manipulation
+              un-hover:text-colored-ink
               :aria-label="`${item.label} ${item.handle}`"
             >
               <span
@@ -544,9 +546,10 @@ onBeforeUnmount(() => {
               un-py="[0.15em]"
               un-font-inherit
               un-italic
-              un-text-colored-ink
               un-decoration-none
+              un-transition-colors
               un-touch-manipulation
+              un-hover:text-colored-ink
               :aria-label="`Copy ${item.label} ${item.handle}`"
               @click="copyText(item)"
             >
@@ -574,8 +577,7 @@ onBeforeUnmount(() => {
             un-inline-flex
             un-items-center
             un-gap="[0.45em]"
-            un-text-colored-ink
-            un-opacity-85
+            un-text-muted
           >
             <span
               un-inline-flex
@@ -649,6 +651,11 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .cc-sheet {
+  --ct-sheet: light-dark(#fcfaf5, #19191a);
+  background: var(--ct-sheet);
+  box-shadow:
+    0 1px 2px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.5)),
+    0 16px 30px -14px light-dark(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.8));
   transform: rotate(-0.35deg);
 }
 
