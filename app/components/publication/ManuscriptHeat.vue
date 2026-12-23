@@ -184,10 +184,27 @@ function applyScroll() {
   }, 500)
 }
 
-function scrollIdIntoCenter(id: string) {
+/**
+ * Month a script-driven scroll is heading to. Months the wheel passes on the
+ * way must not change the notebook, only a month the reader scrolled to.
+ */
+let glideTarget: string | null = null
+let glideTimer: ReturnType<typeof setTimeout> | undefined
+
+function endGlide() {
+  glideTarget = null
+  clearTimeout(glideTimer)
+}
+
+function scrollIdIntoCenter(id: string, byReader = false) {
   const root = scroller.value
   const el = rowMap.get(id)
   if (!root || !el) return
+  if (!byReader) {
+    glideTarget = id
+    clearTimeout(glideTimer)
+    glideTimer = setTimeout(endGlide, 1000)
+  }
   const delta =
     el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2 - wellMid(root)
   root.scrollTo({ top: root.scrollTop + delta, behavior: 'smooth' })
@@ -221,7 +238,7 @@ function onKey(event: KeyboardEvent) {
     if (!isManuscriptWheelFold(list[next]!)) break
   }
   if (isManuscriptWheelFold(list[next]!)) return
-  scrollIdIntoCenter(list[next]!.id)
+  scrollIdIntoCenter(list[next]!.id, true)
 }
 
 function onWinResize() {
@@ -231,6 +248,8 @@ function onWinResize() {
 onMounted(() => {
   const root = scroller.value
   root?.addEventListener('scroll', onScroll, { passive: true })
+  root?.addEventListener('wheel', endGlide, { passive: true })
+  root?.addEventListener('touchstart', endGlide, { passive: true })
   window.addEventListener('resize', onWinResize)
   let day = utcDayKey(clock.value)
   dayTimer = window.setInterval(() => {
@@ -258,7 +277,10 @@ onUnmounted(() => {
   if (scrollFrame) cancelAnimationFrame(scrollFrame)
   scrollFrame = 0
   window.clearInterval(dayTimer)
+  endGlide()
   scroller.value?.removeEventListener('scroll', onScroll)
+  scroller.value?.removeEventListener('wheel', endGlide)
+  scroller.value?.removeEventListener('touchstart', endGlide)
   window.removeEventListener('resize', onWinResize)
 })
 
@@ -268,6 +290,23 @@ watch(rows, () => {
     const id = landingId()
     if (id) scrollIdIntoCenter(id)
   })
+})
+
+// Scrolling the wheel to another month opens that month's latest entry.
+watch(centerId, id => {
+  if (!id) return
+  if (glideTarget) {
+    if (id === glideTarget) endGlide()
+    return
+  }
+  const row = rows.value.find(item => item.id === id)
+  if (!row || isManuscriptWheelFold(row)) return
+  const current = deck?.readingEntry.value
+  if (current && row.cells.some(cell => cell.entry?.path === current.path)) return
+  const latest = manuscriptReadingOrder(
+    row.cells.flatMap(cell => (cell.entry ? [cell.entry] : [])),
+  ).at(-1)
+  if (latest) deck?.openReading(latest)
 })
 
 watch(
