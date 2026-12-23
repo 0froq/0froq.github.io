@@ -107,39 +107,44 @@ useEventListener(window, 'keydown', event => {
   else if (event.key === 'ArrowRight') go(next.value)
 })
 
-// Scrolling past the end of a page turns it. A gesture only counts when it
-// began at the edge, so the momentum of a scroll that just reached the bottom
-// does not skip the page.
-const FLIP_DISTANCE = 90
-const FLIP_LOCK_MS = 750
+// Scrolling past the end of a page turns it. Pulling at an edge takes 90px of
+// wheel delta, or 240px when the same gesture was still scrolling the text a
+// moment ago (so the tail of a scroll that just hit the end does not skip the
+// page). After a turn, further wheel events are ignored until the wheel rests.
+const PULL_SHORT = 90
+const PULL_LONG = 240
+const REST_MS = 200
 let lastWheelAt = 0
-let edgeStart = false
+let scrolledText = false
 let pull = 0
 let pullDir = 0
-let lockUntil = 0
+let turned = false
 
 function onWheel(event: WheelEvent) {
   if (Math.abs(event.deltaY) <= Math.abs(event.deltaX) || !event.deltaY) return
   const body = currentBody()
   if (!body) return
   const now = performance.now()
-  const fresh = now - lastWheelAt > 160
+  if (now - lastWheelAt > REST_MS) {
+    turned = false
+    scrolledText = false
+    pull = 0
+  }
   lastWheelAt = now
+  if (turned) return
   const dir = Math.sign(event.deltaY)
   const atEdge =
     dir > 0 ? body.scrollTop + body.clientHeight >= body.scrollHeight - 2 : body.scrollTop <= 0
-  if (fresh) {
-    edgeStart = atEdge
+  if (!atEdge) {
+    scrolledText = true
     pull = 0
+    return
   }
-  if (!edgeStart || !atEdge || now < lockUntil) return
   if (dir !== pullDir) pull = 0
   pullDir = dir
   pull += Math.abs(event.deltaY)
-  if (pull < FLIP_DISTANCE) return
-  pull = 0
-  edgeStart = false
-  lockUntil = now + FLIP_LOCK_MS
+  if (pull < (scrolledText ? PULL_LONG : PULL_SHORT)) return
+  turned = true
   go(dir > 0 ? next.value : prev.value)
 }
 </script>
@@ -182,7 +187,6 @@ function onWheel(event: WheelEvent) {
           class="nb-page"
           :data-d="sheet.d"
           :aria-hidden="sheet.d !== 0 || undefined"
-          :inert="sheet.d !== 0 || undefined"
           :style="{ '--d': sheet.d, '--ad': Math.abs(sheet.d), 'zIndex': 10 - Math.abs(sheet.d) }"
           @click="sheet.d !== 0 && go(sheet.entry)"
         >
@@ -330,6 +334,11 @@ function onWheel(event: WheelEvent) {
 .nb-page:not([data-d='0']) {
   cursor: pointer;
   filter: brightness(0.88);
+}
+
+/* Links inside a neighbour page stay dead, a click anywhere turns to it. */
+.nb-page:not([data-d='0']) :deep(*) {
+  pointer-events: none;
 }
 
 .nb-page:not([data-d='0']):hover {
