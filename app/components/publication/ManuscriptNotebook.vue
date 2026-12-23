@@ -38,10 +38,27 @@ watch(
   { immediate: true },
 )
 
-const list = computed(() => deck?.readingList.value ?? (props.entry ? [props.entry] : []))
-const index = computed(() => list.value.findIndex(item => item.path === path.value))
 const prev = computed(() => deck?.readingPrev.value ?? null)
 const next = computed(() => deck?.readingNext.value ?? null)
+
+// Neighbour pages are fetched ahead, so a turn swaps no element under the cursor.
+async function preload(entry: LayerEntry | null) {
+  if (!entry || docs.value[entry.path]) return
+  const doc = await queryCollection('publication').path(entry.path).first()
+  if (doc) docs.value = { ...docs.value, [doc.path]: doc }
+}
+watch(
+  () => [props.skeleton, prev.value?.path, next.value?.path],
+  () => {
+    if (import.meta.server || props.skeleton) return
+    preload(prev.value)
+    preload(next.value)
+  },
+  { immediate: true },
+)
+
+const list = computed(() => deck?.readingList.value ?? (props.entry ? [props.entry] : []))
+const index = computed(() => list.value.findIndex(item => item.path === path.value))
 
 interface Sheet {
   key: string
@@ -107,30 +124,50 @@ useEventListener(window, 'keydown', event => {
   else if (event.key === 'ArrowRight') go(next.value)
 })
 
-// Scrolling past the end of a page turns it. Pulling at an edge takes 90px of
-// wheel delta, or 240px when the same gesture was still scrolling the text a
-// moment ago (so the tail of a scroll that just hit the end does not skip the
-// page). After a turn, further wheel events are ignored until the wheel rests.
+// Scrolling past the end of a page turns it. The listener sits on window and
+// tests the pointer position, because a browser can keep sending wheel events
+// to an element that a turn has just replaced, and none would reach the stack.
+// Pulling at an edge takes 90px of wheel delta, or 240px when the same gesture
+// was still scrolling the text a moment ago. After a turn, events are ignored
+// until the wheel rests, or a fresh, stronger swipe begins.
 const PULL_SHORT = 90
 const PULL_LONG = 240
 const REST_MS = 200
 let lastWheelAt = 0
+let lastDelta = 0
+let turnedAt = 0
 let scrolledText = false
 let pull = 0
 let pullDir = 0
 let turned = false
 
+function overStack(event: WheelEvent) {
+  const rect = sheetsEl.value?.getBoundingClientRect()
+  return (
+    !!rect &&
+    event.clientX >= rect.left &&
+    event.clientX <= rect.right &&
+    event.clientY >= rect.top &&
+    event.clientY <= rect.bottom
+  )
+}
+
 function onWheel(event: WheelEvent) {
   if (Math.abs(event.deltaY) <= Math.abs(event.deltaX) || !event.deltaY) return
+  if (!overStack(event)) return
   const body = currentBody()
   if (!body) return
   const now = performance.now()
-  if (now - lastWheelAt > REST_MS) {
+  const size = Math.abs(event.deltaY)
+  const fresh =
+    now - lastWheelAt > REST_MS || (turned && now - turnedAt > 250 && size > lastDelta * 1.8 + 4)
+  if (fresh) {
     turned = false
     scrolledText = false
     pull = 0
   }
   lastWheelAt = now
+  lastDelta = size
   if (turned) return
   const dir = Math.sign(event.deltaY)
   const atEdge =
@@ -142,11 +179,14 @@ function onWheel(event: WheelEvent) {
   }
   if (dir !== pullDir) pull = 0
   pullDir = dir
-  pull += Math.abs(event.deltaY)
+  pull += size
   if (pull < (scrolledText ? PULL_LONG : PULL_SHORT)) return
   turned = true
+  turnedAt = now
   go(dir > 0 ? next.value : prev.value)
 }
+
+useEventListener(window, 'wheel', onWheel, { passive: true, capture: true })
 </script>
 
 <template>
@@ -174,7 +214,6 @@ function onWheel(event: WheelEvent) {
     <div
       ref="sheetsEl"
       class="nb-stack relative min-h-0 flex-1 [container-type:inline-size]"
-      @wheel.passive="onWheel"
     >
       <TransitionGroup
         tag="div"
@@ -337,7 +376,7 @@ function onWheel(event: WheelEvent) {
 }
 
 /* Links inside a neighbour page stay dead, a click anywhere turns to it. */
-.nb-page:not([data-d='0']) :deep(*) {
+.nb-page:not([data-d='0']) .nb-body {
   pointer-events: none;
 }
 
