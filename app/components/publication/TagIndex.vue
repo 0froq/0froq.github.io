@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { TAG_CLOUD_CANVAS, tagCloudMotion } from '~/utils/tagCloud'
 import { inkGlyphPath } from '~/utils/inkDraw'
 
 const props = withDefaults(
@@ -12,47 +11,43 @@ const props = withDefaults(
   },
 )
 
-const skeletonBlobs = [
-  [50, 48, 18, 8],
-  [36, 30, 14, 7],
-  [64, 29, 15, 7],
-  [24, 46, 12, 6],
-  [76, 47, 11, 6],
-  [37, 64, 16, 7],
-  [62, 66, 14, 6],
-  [49, 19, 10, 5],
-  [50, 79, 17, 6],
-  [21, 62, 9, 5],
-  [79, 63, 10, 5],
-  [16, 36, 8, 5],
-  [84, 35, 8, 5],
-  [30, 18, 8, 4],
-  [70, 17, 9, 4],
-  [29, 83, 8, 4],
-  [69, 84, 10, 4],
-  [12, 50, 7, 4],
-  [88, 52, 7, 4],
+const skeletonGroups = [
+  ['4.2rem'],
+  ['3.4rem', '6.2rem'],
+  ['4.8rem', '3.2rem', '5.4rem', '4.4rem', '6rem'],
+  ['3.8rem'],
+  ['5.6rem', '3.4rem', '4.8rem', '3rem'],
+  ['4.6rem', '2.4rem', '5.2rem', '3.8rem'],
+  ['5.8rem', '3.6rem', '4rem'],
+  ['4rem', '6.4rem'],
+  ['3.4rem', '5rem', '3rem'],
+  ['6rem', '4.2rem'],
+  ['4.2rem', '3.4rem'],
+  ['4.8rem'],
 ]
 
 const summaries = computed(() => buildTagSummaries(props.items))
 const taggedCount = computed(() => props.items.filter(item => item.tags?.length).length)
-const placements = computed(() => layoutTagCloud(summaries.value))
 const hashPath = inkGlyphPath('tags.index', 'hash')
 
-function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number }, index: number) {
-  const motion = tagCloudMotion(item.tag)
-  return {
-    'left': `${(((item.x + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * 100).toFixed(3)}%`,
-    'top': `${(((item.y + TAG_CLOUD_CANVAS / 2) / TAG_CLOUD_CANVAS) * 100).toFixed(3)}%`,
-    'fontSize': `${(item.fontSize * 0.125).toFixed(3)}cqw`,
-    '--drift-x': `${motion.x.toFixed(2)}cqw`,
-    '--drift-y': `${motion.y.toFixed(2)}cqw`,
-    '--drift-r': `${motion.rotate.toFixed(2)}deg`,
-    '--drift-duration': `${motion.duration.toFixed(1)}s`,
-    '--drift-delay': `${motion.delay.toFixed(1)}s`,
-    '--enter-delay': `${index * 24}ms`,
+const tags = computed(() =>
+  summaries.value
+    .map(({ tag, count }) => ({ tag, count }))
+    .sort((a, b) => a.tag.localeCompare(b.tag)),
+)
+
+const groups = computed(() => {
+  const byLetter = new Map<string, typeof tags.value>()
+  for (const item of tags.value) {
+    const letter = item.tag.charAt(0).toLocaleUpperCase()
+    const list = byLetter.get(letter)
+    if (list) list.push(item)
+    else byLetter.set(letter, [item])
   }
-}
+  return [...byLetter.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([letter, items]) => ({ letter, items }))
+})
 </script>
 
 <template>
@@ -63,10 +58,14 @@ function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number 
     un-overflow-hidden
   >
     <div class="tag-scroll">
-      <header class="flex items-end justify-between gap-6 border-b border-line/45 pb-5">
-        <div class="flex items-center gap-3">
+      <header
+        class="tg-head mb-[2.2rem] flex items-baseline justify-between gap-6 border-b border-line/60 pb-4"
+      >
+        <h1
+          class="tg-h m-0 flex items-start gap-[0.12em] font-serif text-[2.8rem] leading-[0.85] font-normal tracking-[-0.02em] text-ink italic"
+        >
           <svg
-            class="block h-[2.05rem] w-[2.05rem] shrink-0 overflow-visible text-colored-ink"
+            class="hash mt-[0.05em] block h-[0.58em] w-[0.58em] shrink-0 overflow-visible text-colored-ink"
             viewBox="0 0 24 24"
             aria-hidden="true"
           >
@@ -79,17 +78,15 @@ function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number 
               stroke-linejoin="round"
             />
           </svg>
-          <h1
-            class="m-0 font-serif text-[2.8rem] leading-[0.8] font-normal tracking-[-0.02em] text-ink italic"
-          >
-            <SkeletonText
-              v-if="skeleton"
-              class="w-[3.4rem]"
-            />
-            <template v-else>tags</template>
-          </h1>
-        </div>
-        <p class="m-0 mb-1 font-mono text-xs tracking-[0.04em] text-muted tabular-nums">
+          <SkeletonText
+            v-if="skeleton"
+            class="w-[3.4rem]"
+          />
+          <template v-else>tags</template>
+        </h1>
+        <p
+          class="tg-stat m-0 mb-1 font-mono text-[0.7rem] tracking-[0.04em] text-muted tabular-nums"
+        >
           <SkeletonText
             v-if="skeleton"
             class="w-[9.5rem]"
@@ -98,41 +95,72 @@ function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number 
         </p>
       </header>
 
-      <ul
+      <div
         v-if="skeleton"
-        class="tag-cloud"
+        class="ta"
+        aria-hidden="true"
       >
-        <li
-          v-for="(blob, i) in skeletonBlobs"
-          :key="i"
-          class="tag-cloud-item"
-          :style="{ left: `${blob[0]}%`, top: `${blob[1]}%` }"
+        <section
+          v-for="(rows, gi) in skeletonGroups"
+          :key="gi"
+          class="ta-g mb-[1.8rem] grid grid-cols-[1.6rem_minmax(0,1fr)] gap-[0.4rem] break-inside-avoid"
         >
-          <SkeletonBar
-            :width="`${blob[2]!}cqw`"
-            :height="`${blob[3]! * 0.55}cqw`"
-          />
-        </li>
-      </ul>
-      <ul
-        v-else
-        class="tag-cloud"
-      >
-        <li
-          v-for="(item, index) in placements"
-          :key="item.tag"
-          class="tag-cloud-item"
-          :style="cloudStyle(item, index)"
-        >
-          <NuxtLink
-            :to="tagPath(item.tag)"
-            class="tag-word-link"
+          <h2
+            class="ta-k m-0 mt-[0.35rem] font-mono text-[0.7rem] leading-none font-normal tracking-[0.1em] text-colored-ink uppercase"
           >
-            <span class="tag-word">{{ item.tag }}</span>
-            <span class="tag-count">{{ item.count }}</span>
-          </NuxtLink>
-        </li>
-      </ul>
+            <SkeletonText class="w-[0.65rem]" />
+          </h2>
+          <ul class="m-0 grid list-none gap-[0.15rem] p-0">
+            <li
+              v-for="(width, i) in rows"
+              :key="i"
+            >
+              <span
+                class="ta-t flex items-baseline justify-between gap-[0.8rem] font-serif text-[1.4rem] leading-[1.3] italic"
+              >
+                <SkeletonText :style="{ width }" />
+                <span class="shrink-0 font-mono text-[0.6rem] not-italic">
+                  <SkeletonText class="w-[0.8rem]" />
+                </span>
+              </span>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <div
+        v-else
+        class="ta"
+      >
+        <section
+          v-for="group in groups"
+          :key="group.letter"
+          class="ta-g mb-[1.8rem] grid grid-cols-[1.6rem_minmax(0,1fr)] gap-[0.4rem] break-inside-avoid"
+        >
+          <h2
+            class="ta-k m-0 mt-[0.35rem] font-mono text-[0.7rem] leading-none font-normal tracking-[0.1em] text-colored-ink uppercase"
+          >
+            {{ group.letter }}
+          </h2>
+          <ul class="m-0 grid list-none gap-[0.15rem] p-0">
+            <li
+              v-for="item in group.items"
+              :key="item.tag"
+            >
+              <NuxtLink
+                :to="tagPath(item.tag)"
+                class="ta-t flex items-baseline justify-between gap-[0.8rem] font-serif text-[1.4rem] leading-[1.3] text-ink italic transition-colors duration-150 ease-paper hover:text-colored-ink focus-visible:text-colored-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-[4px]"
+              >
+                <span>{{ item.tag }}</span>
+                <span
+                  class="shrink-0 font-mono text-[0.6rem] font-normal text-muted not-italic tabular-nums"
+                  >{{ item.count }}</span
+                >
+              </NuxtLink>
+            </li>
+          </ul>
+        </section>
+      </div>
     </div>
 
     <div
@@ -149,7 +177,7 @@ function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number 
 
 .tag-scroll {
   position: absolute;
-  inset: calc(var(--site-chrome) + 1.5rem) 0 0;
+  inset: calc(var(--site-chrome) + 0.35rem) 0 0;
   padding: 1.25rem var(--gutter) calc(var(--site-footer) + 2rem);
   overflow-y: auto;
   scrollbar-width: none;
@@ -161,96 +189,10 @@ function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number 
   display: none;
 }
 
-.tag-cloud {
-  position: relative;
-  width: min(100%, 35rem, calc(100dvh - 18rem));
-  aspect-ratio: 1;
-  margin: 1.75rem auto 0;
-  padding: 0;
-  list-style: none;
-  container-type: inline-size;
-}
-
-.tag-cloud-item {
-  position: absolute;
-  margin: 0;
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-  animation: tag-cloud-enter 620ms var(--ease-out) both;
-  animation-delay: var(--enter-delay, 0ms);
-}
-
-.tag-word-link {
-  display: inline-flex;
-  align-items: flex-start;
-  line-height: 0.88;
-  color: color-mix(in srgb, var(--ink) 86%, transparent);
-  text-decoration: none;
-  animation: tag-cloud-drift var(--drift-duration, 9s) ease-in-out var(--drift-delay, 0s) infinite
-    alternate;
-  transition:
-    color 200ms var(--ease-out),
-    scale 220ms var(--ease-out);
-  will-change: transform;
-}
-
-.tag-word-link:hover,
-.tag-word-link:focus-visible {
-  animation-play-state: paused;
-  scale: 1.03;
-}
-
-@keyframes tag-cloud-enter {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.86);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-@keyframes tag-cloud-drift {
-  from {
-    transform: translate3d(calc(var(--drift-x) * -1), calc(var(--drift-y) * -1), 0)
-      rotate(calc(var(--drift-r) * -1));
-  }
-  to {
-    transform: translate3d(var(--drift-x), var(--drift-y), 0) rotate(var(--drift-r));
-  }
-}
-
-.tag-word-link:focus-visible {
-  outline: 1px solid var(--colored-ink);
-  outline-offset: 4px;
-}
-
-.tag-word {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.015em;
-}
-
-.tag-count {
-  margin-top: 0.24rem;
-  margin-left: 0.25rem;
-  font-family: var(--font-mono);
-  font-size: clamp(9.5px, 2.05cqw, 11px);
-  font-style: normal;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  transition: color 200ms var(--ease-out);
-}
-
-.tag-word-link:hover,
-.tag-word-link:focus-visible,
-.tag-word-link:hover .tag-count,
-.tag-word-link:focus-visible .tag-count {
-  color: var(--colored-ink);
+.ta {
+  columns: 4 11rem;
+  column-gap: 2.5rem;
+  max-width: 62rem;
 }
 
 .tag-fade {
@@ -270,9 +212,7 @@ function cloudStyle(item: { tag: string; x: number; y: number; fontSize: number 
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tag-cloud-item,
-  .tag-word-link {
-    animation: none;
+  .ta-t {
     transition: none;
   }
 }
