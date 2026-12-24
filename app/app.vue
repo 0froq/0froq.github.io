@@ -21,6 +21,7 @@ onMounted(async () => {
     await Promise.race([document.fonts.ready.then(() => undefined), timeout])
   } finally {
     fontGateOpen.value = false
+    document.documentElement.dataset.ready = ''
   }
 })
 </script>
