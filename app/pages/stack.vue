@@ -342,6 +342,32 @@ type StackPick = (typeof picks)[number]
 const firstPick = picks[0] as StackPick
 const openKey = ref(firstPick.key)
 const open = computed<StackPick>(() => picks.find(pick => pick.key === openKey.value) ?? firstPick)
+
+const narrow = useMax('md')
+const storyPanel = ref<HTMLElement | null>(null)
+const storyMinHeight = ref<number | null>(null)
+
+function holdStoryHeight(): void {
+  const panel = storyPanel.value
+  if (!panel) return
+  storyMinHeight.value = Math.ceil(panel.getBoundingClientRect().height)
+}
+
+function releaseStoryHeight(): void {
+  storyMinHeight.value = null
+}
+
+function selectTool(key: string): void {
+  openKey.value = key
+  if (!narrow.value) return
+  const panel = storyPanel.value
+  if (!panel) return
+  const rect = panel.getBoundingClientRect()
+  if (rect.top < 0 || rect.top >= window.innerHeight) {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    panel.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
+  }
+}
 </script>
 
 <template>
@@ -388,8 +414,10 @@ const open = computed<StackPick>(() => picks.find(pick => pick.key === openKey.v
         un-gap-6
       >
         <section
-          v-for="group in view"
+          v-for="(group, index) in view"
           :key="group.level"
+          data-enter
+          :style="{ '--i': index }"
           un-grid
           un-grid-cols="[5.4rem_minmax(0,1fr)] max-sm:[4rem_minmax(0,1fr)]"
           un-gap-x-4
@@ -423,11 +451,11 @@ const open = computed<StackPick>(() => picks.find(pick => pick.key === openKey.v
             >
               <button
                 type="button"
-                class="reach-hit"
+                class="reach-hit ink-host"
                 :class="[
                   tool.joke ? 'italic' : null,
                   tool.key === openKey
-                    ? 'text-colored-ink underline decoration-1 underline-offset-[0.25em]'
+                    ? 'text-colored-ink'
                     : tool.joke
                       ? 'text-wry hover:text-colored-ink'
                       : 'text-ink hover:text-colored-ink',
@@ -449,9 +477,15 @@ const open = computed<StackPick>(() => picks.find(pick => pick.key === openKey.v
                 un-transition-colors
                 un-duration-150
                 un-ease-paper
-                @click="openKey = tool.key"
+                @click="selectTool(tool.key)"
               >
-                {{ tool.name }}
+                <span
+                  :class="tool.joke ? 'stack-wry' : undefined"
+                  :data-ink="tool.key === openKey ? 'underline' : undefined"
+                  :data-hover-ink="tool.key === openKey ? undefined : 'underline'"
+                >
+                  {{ tool.name }}
+                </span>
               </button>
             </li>
           </ul>
@@ -460,6 +494,8 @@ const open = computed<StackPick>(() => picks.find(pick => pick.key === openKey.v
 
       <aside
         id="stack-story"
+        ref="storyPanel"
+        :style="storyMinHeight === null ? undefined : { minHeight: `${storyMinHeight}px` }"
         un-m-0
         un-pt-5
         un-pl-6
@@ -469,48 +505,127 @@ const open = computed<StackPick>(() => picks.find(pick => pick.key === openKey.v
         un-md:top-0
         aria-live="polite"
       >
-        <p
-          un-m-0
-          un-font-mono
-          un-text="[0.62rem] muted"
-          un-font-normal
-          un-uppercase
-          un-tracking="[0.14em]"
-          un-leading-none
+        <Transition
+          name="stack-story"
+          mode="out-in"
+          @before-leave="holdStoryHeight"
+          @after-enter="releaseStoryHeight"
         >
-          {{ open.label }}
-        </p>
-        <h2
-          un-m-0
-          un-mt-3
-          un-mb-3.5
-          un-font-serif
-          un-text="[2rem] strong"
-          un-font-normal
-          un-leading-[1.1]
-          un-tracking-tight
-          un-italic
-        >
-          {{ open.tool.name }}
-        </h2>
-        <p
-          un-m-0
-          un-max-w="[36rem]"
-          un-font-serif
-          un-text="[1.08rem] ink"
-          un-leading-[1.65]
-          un-text-pretty
-          data-md-content
-        >
-          <template
-            v-for="(part, i) in open.tool.parts"
-            :key="i"
-          >
-            <code v-if="part.code">{{ part.chunk }}</code>
-            <template v-else>{{ part.chunk }}</template>
-          </template>
-        </p>
+          <div :key="open.key">
+            <p
+              un-m-0
+              un-font-mono
+              un-text="[0.62rem] muted"
+              un-font-normal
+              un-uppercase
+              un-tracking="[0.14em]"
+              un-leading-none
+            >
+              {{ open.label }}
+            </p>
+            <h2
+              un-m-0
+              un-mt-3
+              un-mb-3.5
+              un-font-serif
+              un-text="[2rem] strong"
+              un-font-normal
+              un-leading-[1.1]
+              un-tracking-tight
+              un-italic
+            >
+              {{ open.tool.name }}
+            </h2>
+            <p
+              un-m-0
+              un-max-w="[36rem]"
+              un-font-serif
+              un-text="[1.08rem] ink"
+              un-leading-[1.65]
+              un-text-pretty
+              data-md-content
+            >
+              <template
+                v-for="(part, i) in open.tool.parts"
+                :key="i"
+              >
+                <code v-if="part.code">{{ part.chunk }}</code>
+                <template v-else>{{ part.chunk }}</template>
+              </template>
+            </p>
+          </div>
+        </Transition>
       </aside>
     </div>
   </section>
 </template>
+
+<style scoped>
+.stack-story-enter-active,
+.stack-story-leave-active {
+  transition:
+    opacity 240ms var(--ease-out),
+    translate 240ms var(--ease-out);
+}
+
+.stack-story-enter-from {
+  opacity: 0;
+  translate: 0 4px;
+}
+
+.stack-story-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stack-story-enter-active,
+  .stack-story-leave-active {
+    transition: none;
+  }
+}
+
+.stack-wry {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    button:is(:hover, :focus-visible) .stack-wry {
+      background-image:
+        linear-gradient(
+          105deg,
+          transparent 0 42%,
+          color-mix(in oklab, var(--wry) 42%, white) 50%,
+          transparent 58% 100%
+        ),
+        linear-gradient(var(--wry), var(--wry));
+      background-size:
+        240% 100%,
+        100% 100%;
+      background-position:
+        140% 0,
+        0 0;
+      background-repeat: no-repeat;
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      animation: stack-wry-gleam 460ms var(--ease-out);
+    }
+  }
+}
+
+@keyframes stack-wry-gleam {
+  from {
+    background-position:
+      140% 0,
+      0 0;
+  }
+
+  to {
+    background-position:
+      -40% 0,
+      0 0;
+  }
+}
+</style>
