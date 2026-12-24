@@ -142,13 +142,17 @@ const skeletonTagWidth = computed(
       </template>
 
       <template v-else>
-        <header class="mb-6 border-b border-line/60 pb-5">
+        <header
+          class="mb-6 border-b border-line/60 pb-5"
+          data-enter
+          :style="{ '--i': 0 }"
+        >
           <NuxtLink
             to="/tags"
             class="group/back inline-flex items-center gap-[0.45rem] font-serif text-base leading-none text-muted italic no-underline transition-colors duration-150 hover:text-colored-ink focus-visible:text-colored-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2 motion-reduce:transition-none"
           >
             <InkArrow
-              class="transition-transform duration-200 group-hover/back:-translate-x-[0.16em] group-focus-visible/back:-translate-x-[0.16em] motion-reduce:transition-none"
+              class="transition-transform duration-[160ms] ease-paper group-hover/back:-translate-x-[0.16em] group-focus-visible/back:-translate-x-[0.16em] motion-reduce:transition-none"
               seed="tags-back"
               dir="left"
               label=""
@@ -188,10 +192,14 @@ const skeletonTagWidth = computed(
 
         <div class="grid grid-cols-3 gap-x-10 gap-y-10 max-lg:grid-cols-1">
           <section
-            v-for="group in groupedEntries"
+            v-for="(group, gi) in groupedEntries"
             :key="group.slug"
           >
-            <header class="flex items-baseline gap-x-2.5 border-b border-line/45 pb-1.5">
+            <header
+              class="flex items-baseline gap-x-2.5 border-b border-line/45 pb-1.5"
+              data-enter
+              :style="{ '--i': 1 + gi * 2 }"
+            >
               <h2
                 class="m-0 font-mono text-[0.65rem] font-normal uppercase leading-none tracking-[0.12em] text-muted"
               >
@@ -206,16 +214,19 @@ const skeletonTagWidth = computed(
               class="mt-1 m-0 min-w-0 list-none p-0"
             >
               <li
-                v-for="item in group.entries"
+                v-for="(item, ri) in group.entries"
                 :key="item.entry.path"
+                data-enter
+                :style="{ '--i': 1 + gi + ri * 3 }"
               >
                 <NuxtLink
                   :to="item.entry.path"
-                  class="group/entry grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-[0.3rem] no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
+                  class="ink-host group/entry grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-[0.3rem] no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-2"
                   @click="remember(route.fullPath)"
                 >
                   <span
-                    class="min-w-0 font-serif leading-[1.3] text-ink transition-colors duration-200 group-hover/entry:text-colored-ink group-focus-visible/entry:text-colored-ink motion-reduce:transition-none"
+                    class="min-w-0 font-serif leading-[1.3] text-ink/80 transition-colors duration-200 group-hover/entry:text-ink group-focus-visible/entry:text-ink motion-reduce:transition-none"
+                    data-hover-ink="mark"
                     :class="group.slug === 'manuscript' ? 'text-[1.2rem]' : 'text-[1.3rem]'"
                   >
                     {{ item.entry.title }}
@@ -238,6 +249,8 @@ const skeletonTagWidth = computed(
             <p
               v-else
               class="mt-[0.4rem] mb-0 font-serif text-base leading-normal text-muted italic"
+              data-enter
+              :style="{ '--i': 1 + gi }"
             >
               nothing filed here yet
             </p>
