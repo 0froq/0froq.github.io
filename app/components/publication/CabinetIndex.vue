@@ -102,10 +102,9 @@ function cabinetTouched(item: LayerEntry) {
         :style="{ '--i': index }"
       >
         <PublicationEntryLink
-          v-slot="{ shown }"
           :entry="item"
           arrow="title"
-          class="cb-slip ink-host grid gap-2.5 rounded-[2px_3px_3px_2px] border border-line/75 bg-[color-mix(in_srgb,var(--paper)_94%,var(--ink))] text-inherit no-underline shadow-[0_6px_18px_-14px_var(--float-shadow)] transition duration-[220ms] ease-paper motion-reduce:transition-none group/slip"
+          class="cb-slip grid gap-2.5 rounded-[2px_3px_3px_2px] border border-line/75 bg-[color-mix(in_srgb,var(--paper)_94%,var(--ink))] text-inherit no-underline shadow-[0_6px_18px_-14px_var(--float-shadow)] transition duration-[220ms] ease-paper motion-reduce:transition-none group/slip"
           data-ink-frame
           direct
         >
@@ -157,8 +156,6 @@ function cabinetTouched(item: LayerEntry) {
               [1.35rem] strong group-data-[void]/slip:text-muted/50
             "
             un-leading="[1.25]"
-            :data-ink="shown ? 'mark' : undefined"
-            :data-hover-ink="shown ? undefined : 'mark'"
             >{{ item.title }}</span
           >
           <p
@@ -191,6 +188,30 @@ function cabinetTouched(item: LayerEntry) {
   transform: rotate(var(--cb-tilt, 0deg));
 }
 
+.cb-slip::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  bottom: -1px;
+  width: 2px;
+  background: var(--colored-ink);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 260ms var(--ease-out);
+}
+
+.cb-slip:hover::before,
+.cb-slip:focus-visible::before {
+  transform: scaleY(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-slip::before {
+    transition: none;
+  }
+}
+
 .cb-cols > li:nth-child(3n + 1) {
   --cb-tilt: -0.4deg;
 }
@@ -200,7 +221,12 @@ function cabinetTouched(item: LayerEntry) {
 }
 
 .cb-cols > li[data-kind='evergreen'] .cb-slip {
-  border-left: 2px solid var(--callout-tip);
+  border-left: 2px solid var(--colored-ink);
+}
+
+/* The evergreen slip keeps its permanent edge; no second hover edge beside it. */
+.cb-cols > li[data-kind='evergreen'] .cb-slip::before {
+  display: none;
 }
 
 a.cb-slip:hover,
