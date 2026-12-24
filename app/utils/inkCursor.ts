@@ -1,5 +1,5 @@
-import type { InkPt } from '~/utils/inkDraw'
-import { inkRng, inkStrokePath } from '~/utils/inkDraw'
+import type { InkPt } from './inkDraw'
+import { inkRng, inkStrokePath } from './inkDraw'
 
 export type InkCursorKind = 'arrow' | 'circle' | 'point' | 'text'
 
@@ -193,21 +193,18 @@ export function closedLoopDist(pts: InkPt[], x: number, y: number) {
   return Math.sqrt(best)
 }
 
-interface SelBox {
+export interface SelBox {
   left: number
   top: number
   right: number
   bottom: number
 }
 
-function rectArea(r: { left: number; top: number; right: number; bottom: number }) {
+function rectArea(r: SelBox) {
   return Math.max(0, r.right - r.left) * Math.max(0, r.bottom - r.top)
 }
 
-function rectContains(
-  a: { left: number; top: number; right: number; bottom: number },
-  b: { left: number; top: number; right: number; bottom: number },
-) {
+function rectContains(a: SelBox, b: SelBox) {
   return (
     a.left <= b.left + 1 &&
     a.right >= b.right - 1 &&
@@ -217,12 +214,26 @@ function rectContains(
   )
 }
 
+/** Clip rects to a visible box, dropping anything with a sliver of 1px or less. */
+export function clipRectsTo(rects: ArrayLike<SelBox>, box: SelBox): SelBox[] {
+  const out: SelBox[] = []
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i]!
+    const left = Math.max(r.left, box.left)
+    const top = Math.max(r.top, box.top)
+    const right = Math.min(r.right, box.right)
+    const bottom = Math.min(r.bottom, box.bottom)
+    if (right - left > 1 && bottom - top > 1) out.push({ left, top, right, bottom })
+  }
+  return out
+}
+
 /** Drop block/element boxes that merely wrap line fragments. */
-function lineRects(rects: ArrayLike<DOMRectReadOnly>): SelBox[] {
+function lineRects(rects: ArrayLike<SelBox>): SelBox[] {
   const raw: SelBox[] = []
   for (let i = 0; i < rects.length; i++) {
     const r = rects[i]!
-    if (r.width > 1 && r.height > 1)
+    if (r.right - r.left > 1 && r.bottom - r.top > 1)
       raw.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom })
   }
   return raw.filter((a, i) => !raw.some((b, j) => j !== i && rectContains(a, b)))
@@ -235,7 +246,7 @@ function sameLine(a: SelBox, b: SelBox) {
   return overlap >= minH * 0.25
 }
 
-function mergeSelectionRows(rects: ArrayLike<DOMRectReadOnly>): SelBox[] {
+function mergeSelectionRows(rects: ArrayLike<SelBox>): SelBox[] {
   const sorted = lineRects(rects).sort((a, b) => a.top - b.top || a.left - b.left)
   const rows: SelBox[] = []
   for (const r of sorted) {
@@ -322,12 +333,39 @@ function resampleClosed(pts: InkPt[], n: number): InkPt[] {
   return out
 }
 
+function viewportBox(): SelBox {
+  return { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }
+}
+
+/** Visible box of an element after every clipping ancestor and the viewport. */
+function clipBoxOf(el: Element | null, cache: Map<Element, SelBox>, viewport: SelBox): SelBox {
+  if (!el) return viewport
+  const cached = cache.get(el)
+  if (cached) return cached
+  const style = getComputedStyle(el)
+  let box = clipBoxOf(el.parentElement, cache, viewport)
+  if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
+    const r = el.getBoundingClientRect()
+    box = {
+      left: Math.max(box.left, r.left),
+      top: Math.max(box.top, r.top),
+      right: Math.min(box.right, r.right),
+      bottom: Math.min(box.bottom, r.bottom),
+    }
+  }
+  cache.set(el, box)
+  return box
+}
+
 /** Glyph boxes inside the range, not block-level heading/paragraph frames. */
-export function rangeTextRects(range: Range): DOMRect[] {
+export function rangeTextRects(range: Range): SelBox[] {
+  const viewport = viewportBox()
   const root = range.commonAncestorContainer
   const host = root.nodeType === Node.ELEMENT_NODE ? root : root.parentNode
-  if (!host) return [...range.getClientRects()]
-  const out: DOMRect[] = []
+  if (!host) return clipRectsTo(range.getClientRects(), viewport)
+  const out: SelBox[] = []
+  const cache = new Map<Element, SelBox>()
+  let sawText = false
   const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node as Text
@@ -343,18 +381,18 @@ export function rangeTextRects(range: Range): DOMRect[] {
     if (text === range.startContainer) start = range.startOffset
     if (text === range.endContainer) end = range.endOffset
     if (start >= end) continue
+    sawText = true
+    const box = clipBoxOf(text.parentElement, cache, viewport)
     const piece = document.createRange()
     piece.setStart(text, start)
     piece.setEnd(text, end)
-    for (const r of piece.getClientRects()) {
-      if (r.width > 1 && r.height > 1) out.push(r)
-    }
+    for (const r of clipRectsTo(piece.getClientRects(), box)) out.push(r)
   }
-  return out.length ? out : [...range.getClientRects()]
+  return sawText ? out : clipRectsTo(range.getClientRects(), viewport)
 }
 
 /** Outer silhouette of the selected line boxes, not their bounding box. */
-export function selectionLoopFromRects(rects: ArrayLike<DOMRectReadOnly>): InkPt[] | null {
+export function selectionLoopFromRects(rects: ArrayLike<SelBox>): InkPt[] | null {
   const rows = mergeSelectionRows(rects)
   if (!rows.length) return null
   const poly = selectionPolygon(padRows(rows, 4))
