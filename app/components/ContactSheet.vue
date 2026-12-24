@@ -276,6 +276,8 @@ onBeforeUnmount(() => {
   >
     <article
       class="cc-sheet border border-line/75"
+      data-enter
+      :style="{ '--i': 0 }"
       un-relative
       un-w-full
       un-max-w="[36rem]"
@@ -302,6 +304,8 @@ onBeforeUnmount(() => {
         un-tracking="[0.14em]"
         un-uppercase
         un-leading-none
+        data-enter
+        :style="{ '--i': 1 }"
       >
         UTC+8
       </p>
@@ -315,6 +319,8 @@ onBeforeUnmount(() => {
         un-text="[clamp(2.4rem,7vw,3.2rem)] strong"
         un-leading="[1]"
         un-tracking-tight
+        data-enter
+        :style="{ '--i': 1 }"
       >
         Contact
       </h1>
@@ -326,6 +332,8 @@ onBeforeUnmount(() => {
         un-text="[1.28rem]"
         un-leading="[1.6]"
         un-text-pretty
+        data-enter
+        :style="{ '--i': 2 }"
       >
         Email for anything that needs a thread:
         <template
@@ -334,10 +342,9 @@ onBeforeUnmount(() => {
         >
           <a
             v-if="item.href"
-            class="reach-link reach-hit"
+            class="reach-link reach-hit ink-host"
             :href="item.href"
             data-ink="underline"
-            data-hover-ink="mark"
             un-inline
             un-m-0
             un-cursor-pointer
@@ -350,6 +357,8 @@ onBeforeUnmount(() => {
             un-text-ink
             un-decoration-none
             un-transition-colors
+            un-duration-160
+            un-motion-reduce:transition-none
             un-touch-manipulation
             un-hover:text-colored-ink
             :aria-label="`${item.label} ${item.handle}`"
@@ -366,9 +375,8 @@ onBeforeUnmount(() => {
           <button
             v-else-if="item.copy"
             type="button"
-            class="reach-link reach-hit"
+            class="reach-link reach-hit ink-host"
             data-ink="underline"
-            data-hover-ink="mark"
             un-inline
             un-m-0
             un-cursor-pointer
@@ -381,6 +389,8 @@ onBeforeUnmount(() => {
             un-text-ink
             un-decoration-none
             un-transition-colors
+            un-duration-160
+            un-motion-reduce:transition-none
             un-touch-manipulation
             un-hover:text-colored-ink
             :aria-label="`Copy ${item.label} ${item.handle}`"
@@ -408,6 +418,8 @@ onBeforeUnmount(() => {
         un-italic
         un-leading="[1.6]"
         un-text-pretty
+        data-enter
+        :style="{ '--i': 3 }"
       >
         Public writing lives on
         <template
@@ -418,12 +430,11 @@ onBeforeUnmount(() => {
             {{ i === liveFindme.length - 1 ? ' and ' : ', ' }}
           </template>
           <a
-            class="reach-link reach-hit"
+            class="reach-link reach-hit ink-host"
             :href="item.href"
             rel="noreferrer"
             target="_blank"
             data-ink="underline"
-            data-hover-ink="mark"
             un-inline
             un-m-0
             un-cursor-pointer
@@ -436,6 +447,8 @@ onBeforeUnmount(() => {
             un-text-ink
             un-decoration-none
             un-transition-colors
+            un-duration-160
+            un-motion-reduce:transition-none
             un-touch-manipulation
             un-sm:whitespace-nowrap
             un-hover:text-colored-ink
@@ -481,6 +494,8 @@ onBeforeUnmount(() => {
           un-italic
           un-text="[1rem] muted"
           un-leading-snug
+          data-enter
+          :style="{ '--i': 4 }"
         >
           <template
             v-for="item in contact"
@@ -488,10 +503,9 @@ onBeforeUnmount(() => {
           >
             <a
               v-if="item.href"
-              class="reach-fill reach-hit"
+              class="reach-fill reach-hit ink-host"
               :href="item.href"
               data-ink="underline"
-              data-hover-ink="mark"
               un-inline-flex
               un-w-fit
               un-max-w-full
@@ -507,6 +521,8 @@ onBeforeUnmount(() => {
               un-italic
               un-decoration-none
               un-transition-colors
+              un-duration-160
+              un-motion-reduce:transition-none
               un-touch-manipulation
               un-hover:text-colored-ink
               :aria-label="`${item.label} ${item.handle}`"
@@ -530,9 +546,8 @@ onBeforeUnmount(() => {
             <button
               v-else-if="item.copy"
               type="button"
-              class="reach-fill reach-hit"
+              class="reach-fill reach-hit ink-host"
               data-ink="underline"
-              data-hover-ink="mark"
               un-inline-flex
               un-w-fit
               un-max-w-full
@@ -548,6 +563,8 @@ onBeforeUnmount(() => {
               un-italic
               un-decoration-none
               un-transition-colors
+              un-duration-160
+              un-motion-reduce:transition-none
               un-touch-manipulation
               un-hover:text-colored-ink
               :aria-label="`Copy ${item.label} ${item.handle}`"
@@ -602,16 +619,17 @@ onBeforeUnmount(() => {
           un-flex-wrap
           un-gap-x-4
           un-gap-y-3
+          data-enter
+          :style="{ '--i': 5 }"
         >
           <a
             v-for="item in liveFindme"
             :key="`g-${item.id}`"
-            class="reach-fill reach-hit"
+            class="reach-fill reach-hit ink-host"
             :href="item.href"
             rel="noreferrer"
             target="_blank"
             data-ink="underline"
-            data-hover-ink="mark"
             un-inline-flex
             un-h="[1.35em]"
             un-w="[1.35em]"
