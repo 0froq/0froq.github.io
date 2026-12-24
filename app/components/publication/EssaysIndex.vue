@@ -9,10 +9,51 @@ const props = withDefaults(
   },
 )
 
-const restWidths = ['46%', '62%', '54%', '41%', '70%', '49%', '58%', '37%', '65%', '52%', '44%']
+const skeletonGroups = [
+  ['46%', '62%'],
+  ['54%', '41%', '70%'],
+  ['49%', '58%', '37%'],
+  ['65%', '52%', '44%'],
+]
+
+const shortMonths = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+]
+const datePattern = /(\d{4})-(\d{2})-(\d{2})/
+
+function essayYear(value?: string) {
+  return value?.match(datePattern)?.[1] ?? ''
+}
+
+function essayDay(value?: string) {
+  const match = value?.match(datePattern)
+  if (!match) return value ?? ''
+  const month = shortMonths[Number(match[2]) - 1] ?? match[2]
+  return `${month} ${Number(match[3])}`
+}
 
 const latest = computed(() => props.items[0] ?? null)
 const rest = computed(() => props.items.slice(1))
+const restRows = computed(() => {
+  let lastYear = ''
+  return rest.value.map((item, index) => {
+    const year = essayYear(item.created)
+    const showYear = Boolean(year) && year !== lastYear
+    if (year) lastYear = year
+    return { item, index, year, showYear }
+  })
+})
 const latestDate = computed(() => issueDate(latest.value?.created))
 const lede = computed(() => latest.value?.description?.trim() || latest.value?.slip?.trim() || '')
 const latestWords = computed(() => {
@@ -110,7 +151,7 @@ const route = useRoute()
         <template v-else-if="latest">
           <NuxtLink
             :to="latest.path"
-            class="group/lead ink-host"
+            class="group/lead"
             un-mt-4
             un-block
             un-decoration-none
@@ -118,7 +159,7 @@ const route = useRoute()
             @click="remember(route.fullPath)"
           >
             <span
-              data-hover-ink="mark"
+              class="essays-lead-title pb-[0.08em] [background:linear-gradient(var(--colored-ink),var(--colored-ink))_0_100%_/_0%_1px_no-repeat] transition-[background-size] duration-[260ms] ease-paper group-hover/lead:[background-size:100%_1px] group-focus-visible/lead:[background-size:100%_1px] motion-reduce:transition-none"
               un-font-serif
               un-text="[2.5rem] lg:text-[3.1rem]"
               un-leading="[1.08]"
@@ -155,91 +196,144 @@ const route = useRoute()
       </section>
 
       <ol
+        class="essays-list"
         un-m-0
         un-p-0
         un-min-w-0
         un-list-none
       >
         <template v-if="skeleton">
-          <li
-            v-for="(width, i) in restWidths"
-            :key="i"
+          <template
+            v-for="(rows, groupIndex) in skeletonGroups"
+            :key="groupIndex"
           >
-            <div
-              un-grid
-              un-grid-cols="[minmax(0,1fr)_6.2rem]"
-              un-gap-x-6
-              un-items-baseline
-              un-py-1.5
+            <li
+              class="essays-year"
+              un-mx-0
+              un-mb="[0.2rem]"
+              un-mt="[1.1rem]"
+              un-first:mt-0
+              un-font-mono
+              un-text="[0.72rem] colored-ink"
+              un-tracking="[0.1em]"
+              un-leading="[1.2]"
             >
-              <span
-                un-min-w-0
-                un-font-serif
-                un-text="[1.3rem]"
-                un-leading="[1.3]"
+              <SkeletonText class="w-[2.4rem]" />
+            </li>
+            <li
+              v-for="(width, rowIndex) in rows"
+              :key="rowIndex"
+            >
+              <div
+                un-grid
+                un-grid-cols="[minmax(0,1fr)_auto]"
+                un-gap-x="[0.6rem]"
+                un-items-baseline
+                un-py-1.5
               >
-                <SkeletonText :style="{ width }" />
-              </span>
-              <span
-                un-shrink-0
-                un-font-mono
-                un-text="[0.62rem] muted"
-                un-tracking="[0.04em]"
-                un-tabular-nums
-              >
-                <SkeletonText class="w-[4.5rem]" />
-              </span>
-            </div>
-          </li>
+                <span
+                  un-min-w-0
+                  un-font-serif
+                  un-text="[1.3rem]"
+                  un-leading="[1.3]"
+                >
+                  <SkeletonText :style="{ width }" />
+                </span>
+                <span
+                  un-shrink-0
+                  un-whitespace-nowrap
+                  un-font-mono
+                  un-text="[0.78rem]"
+                  un-tracking="[0.02em]"
+                  un-tabular-nums
+                >
+                  <SkeletonText class="w-[2.6rem]" />
+                </span>
+              </div>
+            </li>
+          </template>
         </template>
 
         <template v-else>
-          <li
-            v-for="(item, index) in rest"
-            :key="item.path"
-            data-enter
-            :style="{ '--i': index + 1 }"
+          <template
+            v-for="row in restRows"
+            :key="row.item.path"
           >
-            <NuxtLink
-              :to="item.path"
-              class="group/row ink-host"
-              data-ink-frame
-              un-grid
-              un-grid-cols="[minmax(0,1fr)_6.2rem]"
-              un-gap-x-6
-              un-items-baseline
-              un-py-1.5
-              un-text-inherit
-              un-decoration-none
-              un-focus-visible="outline outline-1 outline-colored-ink outline-offset-[3px]"
-              @click="remember(route.fullPath)"
+            <li
+              v-if="row.showYear"
+              class="essays-year"
+              data-enter
+              :style="{ '--i': row.index + 1 }"
+              un-mx-0
+              un-mb="[0.2rem]"
+              un-mt="[1.1rem]"
+              un-first:mt-0
+              un-font-mono
+              un-text="[0.72rem] colored-ink"
+              un-tracking="[0.1em]"
+              un-leading="[1.2]"
             >
-              <span
-                data-hover-ink="mark"
-                un-min-w-0
-                un-font-serif
-                un-text="[1.3rem]"
-                un-leading="[1.3]"
-                :class="
-                  item.status === 'void'
-                    ? 'text-muted/50'
-                    : 'text-ink/80 transition-colors duration-200 group-hover/row:text-ink group-focus-visible/row:text-ink motion-reduce:transition-none'
-                "
-                >{{ item.title }}</span
+              {{ row.year }}
+            </li>
+            <li
+              data-enter
+              :style="{ '--i': row.index + 1 }"
+            >
+              <NuxtLink
+                :to="row.item.path"
+                class="essays-row group/row"
+                data-ink-frame
+                un-grid
+                un-grid-cols="[minmax(0,max-content)_1fr_auto]"
+                un-gap-x="[0.6rem]"
+                un-items-baseline
+                un-py-1.5
+                un-text-inherit
+                un-decoration-none
+                un-focus-visible="outline outline-1 outline-colored-ink outline-offset-[3px]"
+                @click="remember(route.fullPath)"
               >
-              <time
-                class="transition-colors duration-[160ms] motion-reduce:transition-none"
-                un-shrink-0
-                un-font-mono
-                un-text="[0.62rem] muted group-hover/row:ink group-focus-visible/row:ink"
-                un-tracking="[0.04em]"
-                un-tabular-nums
-                un-text-right
-                :datetime="item.created"
-                >{{ issueDate(item.created) }}</time
-              >
-            </NuxtLink>
-          </li>
+                <span
+                  un-min-w-0
+                  un-font-serif
+                  un-text="[1.3rem]"
+                  un-leading="[1.3]"
+                  :class="
+                    row.item.status === 'void'
+                      ? 'text-muted/50'
+                      : 'text-ink/80 transition-colors duration-200 group-hover/row:text-strong group-focus-visible/row:text-strong motion-reduce:transition-none'
+                  "
+                  >{{ row.item.title }}</span
+                >
+                <i
+                  aria-hidden="true"
+                  class="essays-leader group-hover/row:opacity-60 group-focus-visible/row:opacity-60"
+                  un-h-0
+                  un-border-b
+                  un-border-dotted
+                  un-border-muted
+                  un-translate-y="[-0.3em]"
+                  un-opacity-0
+                  un-transition-opacity
+                  un-duration-200
+                  un-ease-paper
+                  un-motion-reduce:transition-none
+                />
+                <time
+                  class="essays-date transition-colors duration-[160ms] ease-paper motion-reduce:transition-none"
+                  un-shrink-0
+                  un-whitespace-nowrap
+                  un-font-mono
+                  un-text="[0.78rem] muted group-hover/row:ink group-focus-visible/row:ink"
+                  un-tracking="[0.02em]"
+                  un-tabular-nums
+                  un-text-right
+                  :datetime="row.item.created"
+                  >{{ essayDay(row.item.created) }}</time
+                >
+              </NuxtLink>
+            </li>
+          </template>
         </template>
       </ol>
     </div>
@@ -249,5 +343,28 @@ const route = useRoute()
 <style scoped>
 .essays-index {
   min-height: 0;
+}
+
+.essays-row {
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+.essays-year {
+  transition: opacity 200ms var(--ease-out);
+}
+
+.essays-list:has(.essays-row:is(:hover, :focus-visible))
+  .essays-row:not(:is(:hover, :focus-visible)),
+.essays-list:has(.essays-row:is(:hover, :focus-visible)) .essays-year {
+  opacity: 0.38;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .essays-row,
+  .essays-year {
+    transition: none;
+  }
 }
 </style>
