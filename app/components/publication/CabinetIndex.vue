@@ -92,18 +92,20 @@ function cabinetTouched(item: LayerEntry) {
         </li>
       </template>
       <li
-        v-for="item in items"
+        v-for="(item, index) in items"
         v-else
         :key="item.path"
         :data-kind="item.kind"
         class="break-inside-avoid"
         un-mb-4
+        data-enter
+        :style="{ '--i': index }"
       >
         <PublicationEntryLink
           v-slot="{ shown }"
           :entry="item"
           arrow="title"
-          class="cb-slip ink-host grid gap-2.5 rounded-[2px_3px_3px_2px] border border-line/75 bg-[color-mix(in_srgb,var(--paper)_94%,var(--ink))] text-inherit no-underline shadow-[0_6px_18px_-14px_var(--float-shadow)] transition duration-200 ease-paper group/slip"
+          class="cb-slip ink-host grid gap-2.5 rounded-[2px_3px_3px_2px] border border-line/75 bg-[color-mix(in_srgb,var(--paper)_94%,var(--ink))] text-inherit no-underline shadow-[0_6px_18px_-14px_var(--float-shadow)] transition duration-[220ms] ease-paper motion-reduce:transition-none group/slip"
           data-ink-frame
           direct
         >
@@ -201,14 +203,11 @@ function cabinetTouched(item: LayerEntry) {
   border-left: 2px solid var(--callout-tip);
 }
 
-a.cb-slip:hover {
+a.cb-slip:hover,
+a.cb-slip:focus-visible {
   border-color: var(--muted);
+  box-shadow: 0 10px 22px -12px var(--float-shadow);
   transform: translateY(-3px) rotate(0deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cb-slip {
-    transition: none;
-  }
+  will-change: transform;
 }
 </style>
