@@ -50,6 +50,8 @@ const route = useRoute()
     >
       <section
         v-if="skeleton || latest"
+        :data-enter="skeleton ? undefined : ''"
+        :style="{ '--i': 0 }"
         un-self-start
         un-lg="sticky top-0"
       >
@@ -108,7 +110,7 @@ const route = useRoute()
         <template v-else-if="latest">
           <NuxtLink
             :to="latest.path"
-            class="group/lead"
+            class="group/lead ink-host"
             un-mt-4
             un-block
             un-decoration-none
@@ -116,15 +118,12 @@ const route = useRoute()
             @click="remember(route.fullPath)"
           >
             <span
+              data-hover-ink="mark"
               un-font-serif
               un-text="[2.5rem] lg:text-[3.1rem]"
               un-leading="[1.08]"
               un-tracking-tight
-              :class="
-                latest.status === 'void'
-                  ? 'text-muted/50'
-                  : 'text-strong transition-colors duration-200 group-hover/lead:text-colored-ink group-focus-visible/lead:text-colored-ink motion-reduce:transition-none'
-              "
+              :class="latest.status === 'void' ? 'text-muted/50' : 'text-strong'"
               >{{ latest.title }}</span
             >
           </NuxtLink>
@@ -196,12 +195,15 @@ const route = useRoute()
 
         <template v-else>
           <li
-            v-for="item in rest"
+            v-for="(item, index) in rest"
             :key="item.path"
+            data-enter
+            :style="{ '--i': index + 1 }"
           >
             <NuxtLink
               :to="item.path"
-              class="group/row"
+              class="group/row ink-host"
+              data-ink-frame
               un-grid
               un-grid-cols="[minmax(0,1fr)_6.2rem]"
               un-gap-x-6
@@ -213,6 +215,7 @@ const route = useRoute()
               @click="remember(route.fullPath)"
             >
               <span
+                data-hover-ink="mark"
                 un-min-w-0
                 un-font-serif
                 un-text="[1.3rem]"
@@ -220,14 +223,15 @@ const route = useRoute()
                 :class="
                   item.status === 'void'
                     ? 'text-muted/50'
-                    : 'text-ink transition-colors duration-200 group-hover/row:text-colored-ink group-focus-visible/row:text-colored-ink motion-reduce:transition-none'
+                    : 'text-ink/80 transition-colors duration-200 group-hover/row:text-ink group-focus-visible/row:text-ink motion-reduce:transition-none'
                 "
                 >{{ item.title }}</span
               >
               <time
+                class="transition-colors duration-[160ms] motion-reduce:transition-none"
                 un-shrink-0
                 un-font-mono
-                un-text="[0.62rem] muted"
+                un-text="[0.62rem] muted group-hover/row:ink group-focus-visible/row:ink"
                 un-tracking="[0.04em]"
                 un-tabular-nums
                 un-text-right
