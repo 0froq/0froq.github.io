@@ -60,6 +60,8 @@ const groups = computed(() => {
     <div class="tag-scroll">
       <header
         class="tg-head mb-[2.2rem] flex items-baseline justify-between gap-6 border-b border-line/60 pb-4"
+        :data-enter="skeleton ? undefined : ''"
+        :style="{ '--i': 0 }"
       >
         <h1
           class="tg-h m-0 flex items-start gap-[0.12em] font-serif text-[2.8rem] leading-[0.85] font-normal tracking-[-0.02em] text-ink italic"
@@ -133,9 +135,11 @@ const groups = computed(() => {
         class="ta"
       >
         <section
-          v-for="group in groups"
+          v-for="(group, gi) in groups"
           :key="group.letter"
           class="ta-g mb-[1.8rem] grid grid-cols-[1.6rem_minmax(0,1fr)] gap-[0.4rem] break-inside-avoid"
+          data-enter
+          :style="{ '--i': gi + 1 }"
         >
           <h2
             class="ta-k m-0 mt-[0.35rem] font-mono text-[0.7rem] leading-none font-normal tracking-[0.1em] text-colored-ink uppercase"
@@ -149,11 +153,11 @@ const groups = computed(() => {
             >
               <NuxtLink
                 :to="tagPath(item.tag)"
-                class="ta-t flex items-baseline justify-between gap-[0.8rem] font-serif text-[1.4rem] leading-[1.3] text-ink italic transition-colors duration-150 ease-paper hover:text-colored-ink focus-visible:text-colored-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-[4px]"
+                class="ta-t ink-host group/row flex items-baseline justify-between gap-[0.8rem] font-serif text-[1.4rem] leading-[1.3] text-ink italic transition-colors duration-150 ease-paper hover:text-colored-ink focus-visible:text-colored-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-colored-ink focus-visible:outline-offset-[4px]"
               >
-                <span>{{ item.tag }}</span>
+                <span data-hover-ink="underline">{{ item.tag }}</span>
                 <span
-                  class="shrink-0 font-mono text-[0.6rem] font-normal text-muted not-italic tabular-nums"
+                  class="shrink-0 font-mono text-[0.6rem] font-normal text-muted not-italic tabular-nums transition-colors duration-[160ms] group-hover/row:text-ink group-focus-visible/row:text-ink motion-reduce:transition-none"
                   >{{ item.count }}</span
                 >
               </NuxtLink>
