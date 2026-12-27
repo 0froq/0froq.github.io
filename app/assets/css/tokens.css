@@ -70,7 +70,7 @@
     color-mix(in srgb, var(--paper) 70%, transparent),
     color-mix(in srgb, var(--paper) 80%, transparent)
   );
-  --sticky-note: light-dark(#fff7e3, #24221d);
+  --sticky-note: light-dark(#fcfaf5, #19191a);
   --ink: light-dark(#34322c, #b8b2a6);
   /*--ink: light-dark(#1a1917, #f2f0ea);*/
   /* strong: emphasized foreground, a step past --ink. */
