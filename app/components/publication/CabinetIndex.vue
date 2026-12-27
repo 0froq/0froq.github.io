@@ -178,38 +178,14 @@ function cabinetTouched(item: LayerEntry) {
   max-width: 62rem;
 }
 
-.cabinet-index :deep(.hub-shell__rail) {
-  display: none;
+/* EntryLink brings row paddings for the arrow gutter; a slip is its own sheet. */
+.cb-cols {
+  padding-inline: 0.75rem;
 }
 
-/* EntryLink brings row paddings for the arrow gutter; a slip is its own sheet. */
 .cb-slip {
   padding: 1.05rem 1.15rem 1.15rem;
   transform: rotate(var(--cb-tilt, 0deg));
-}
-
-.cb-slip::before {
-  content: '';
-  position: absolute;
-  left: -1px;
-  top: -1px;
-  bottom: -1px;
-  width: 2px;
-  background: var(--colored-ink);
-  transform: scaleY(0);
-  transform-origin: top;
-  transition: transform 260ms var(--ease-out);
-}
-
-.cb-slip:hover::before,
-.cb-slip:focus-visible::before {
-  transform: scaleY(1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cb-slip::before {
-    transition: none;
-  }
 }
 
 .cb-cols > li:nth-child(3n + 1) {
@@ -220,18 +196,9 @@ function cabinetTouched(item: LayerEntry) {
   --cb-tilt: 0.3deg;
 }
 
-.cb-cols > li[data-kind='evergreen'] .cb-slip {
-  border-left: 2px solid var(--colored-ink);
-}
-
-/* The evergreen slip keeps its permanent edge; no second hover edge beside it. */
-.cb-cols > li[data-kind='evergreen'] .cb-slip::before {
-  display: none;
-}
-
 a.cb-slip:hover,
 a.cb-slip:focus-visible {
-  border-color: var(--muted);
+  border-color: var(--colored-ink);
   box-shadow: 0 10px 22px -12px var(--float-shadow);
   transform: translateY(-3px) rotate(0deg);
   will-change: transform;
