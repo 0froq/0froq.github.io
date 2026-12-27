@@ -72,7 +72,7 @@ const isExternal = computed(() => props.to.startsWith('http'))
       un-relative
       un-font-serif
       un-leading-none
-      un-text="ink/80 data-[current]:ink"
+      un-text="strong data-[current]:ink"
       un-transition-colors
       :data-size="size"
       :data-voice="voice"
@@ -96,7 +96,7 @@ const isExternal = computed(() => props.to.startsWith('http'))
       v-if="note"
       class="note"
       un-font-sans
-      un-text="xs muted"
+      un-text="xs muted/80"
       un-tracking-wide
       un-leading-snug
     >
