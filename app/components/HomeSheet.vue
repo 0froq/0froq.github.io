@@ -167,6 +167,7 @@ onBeforeUnmount(() => {
             un-pt="[0.2em] max-md:0"
             un-max-md:w-full
             un-max-md:max-w="[20rem]"
+            un-max-md:pb-8
             un-min-h-0
             aria-label="Sections"
           >
