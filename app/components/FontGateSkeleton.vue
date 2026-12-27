@@ -134,11 +134,9 @@ const homeRoutes = [
               <SkeletonText class="w-[90%]" />
               <SkeletonText class="w-[64%]" />
             </p>
-            <p>
-              <figure class="prose-figure">
-                <span class="sk sk-article__figure" />
-              </figure>
-            </p>
+            <figure class="prose-figure">
+              <span class="sk sk-article__figure" />
+            </figure>
             <p>
               <SkeletonText class="w-[92%]" />
               <SkeletonText class="w-[86%]" />
