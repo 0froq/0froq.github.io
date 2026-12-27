@@ -40,52 +40,52 @@ allowBuilds:
 
 catalog:
   '@oreo-design/doodle-icons': ^0.1.0
-  smol-toml: ^1.8.0
-  yaml: ^2.9.0
+  smol-toml: ^1.9.1
+  yaml: ^2.9.1
 catalogs:
   build:
-    '@nuxt/content': ^3.15.2
-    better-sqlite3: ^12.4.1
+    '@nuxt/content': ^3.17.1
+    better-sqlite3: ^12.11.1
     katex: ^0.16.47
 
-    nuxt: ^4.6.1
+    nuxt: ^4.7.1
     rehype-callouts: ^2.2.0
     rehype-katex: ^7.0.1
     remark-math: ^6.0.0
   fonts:
-    '@fontsource-variable/eb-garamond': ^5.3.0
-    '@fontsource-variable/instrument-sans': ^5.3.0
+    '@fontsource-variable/eb-garamond': ^5.3.1
+    '@fontsource-variable/instrument-sans': ^5.3.1
 
   runtime:
     '@vueuse/core': ^14.4.0
 
     roughjs: ^4.6.6
-    vue: ^3.5.39
+    vue: ^3.5.48
   styling:
-    '@iconify-json/carbon': ^1.2.18
+    '@iconify-json/carbon': ^1.2.30
     '@iconify-json/duo-icons': ^1.2.2
-    '@iconify-json/openmoji': ^1.2.24
+    '@iconify-json/openmoji': ^1.2.36
     '@iconify-json/ph': ^1.2.2
-    '@iconify-json/selfhst': ^1.2.15
-    '@iconify-json/simple-icons': ^1.2.68
-    '@iconify-json/skill-icons': ^1.2.3
-    '@iconify-json/solar': ^1.2.5
+    '@iconify-json/selfhst': ^1.2.43
+    '@iconify-json/simple-icons': ^1.2.107
+    '@iconify-json/skill-icons': ^1.2.4
+    '@iconify-json/solar': ^1.2.18
     '@iconify-json/twemoji': ^1.2.5
-    '@unocss/extractor-mdc': ^66.6.7
-    '@unocss/nuxt': ^66.6.7
-    unocss: ^66.6.7
+    '@unocss/extractor-mdc': ^66.15.0
+    '@unocss/nuxt': ^66.15.0
+    unocss: ^66.15.0
 
   tooling:
-    '@liangmi/vp-config': 1.0.0
-    '@types/node': 26.6.2
-    lint-staged: ^16.1.6
-    nuxtseo-devtools-host: ^1
+    '@liangmi/vp-config': 1.1.1
+    '@types/node': 26.6.12
+    lint-staged: ^16.4.0
+    nuxtseo-devtools-host: ^1.0.4
     simple-git-hooks: ^2.14.0
     vite-plus: 1.3.0
-    vue-tsc: ^3.3.11
+    vue-tsc: ^3.4.4
 
   workers:
-    '@cloudflare/workers-types': ^4.20250810.0
+    '@cloudflare/workers-types': ^4.20260702.1
     cf: 1.0.0-beta.12
-    typescript: ^5.9.2
-    wrangler: ^4.136.0
+    typescript: ^5.9.3
+    wrangler: ^4.177.0
