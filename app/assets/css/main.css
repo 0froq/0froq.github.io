@@ -264,7 +264,7 @@ html.ink-cursor-still [data-ink-frame] {
     opacity: 0;
   }
 
-  html[data-ready] [data-enter] {
+  html[data-ready]:not([data-entered]) [data-enter] {
     animation: site-enter 460ms var(--ease-out) backwards;
     animation-delay: calc(min(var(--i, 0), 14) * 38ms);
   }

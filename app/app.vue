@@ -7,6 +7,7 @@ import '@fontsource-variable/instrument-sans/wdth.css'
 useShareCard()
 
 const fontGateOpen = ref(true)
+const ENTER_TAIL_MS = 1200
 
 onMounted(async () => {
   const timeout = new Promise<void>(resolve => {
@@ -22,6 +23,9 @@ onMounted(async () => {
   } finally {
     fontGateOpen.value = false
     document.documentElement.dataset.ready = ''
+    window.setTimeout(() => {
+      document.documentElement.dataset.entered = ''
+    }, ENTER_TAIL_MS)
   }
 })
 </script>
