@@ -157,7 +157,7 @@ onUnmounted(() => {
         >
         <ScrapReactInline
           un-mt-1.5
-          :scrap="scrap"
+          :scrap-id="scrap.id"
           :reactions="reactions[scrap.id]"
           :picker="false"
           @react="onChipReact(scrap.id, $event)"
@@ -229,7 +229,7 @@ onUnmounted(() => {
         >
         <ScrapReactInline
           un-mt-1.5
-          :scrap="scrap"
+          :scrap-id="scrap.id"
           :reactions="reactions[scrap.id]"
           :picker="false"
           @react="onChipReact(scrap.id, $event)"
@@ -253,7 +253,7 @@ onUnmounted(() => {
       <InkFloat>
         <ScrapReactInline
           v-if="menuScrap"
-          :scrap="menuScrap"
+          :scrap-id="menuScrap.id"
           :reactions="reactions[menuScrap.id]"
           @react="onMenuReact"
         />

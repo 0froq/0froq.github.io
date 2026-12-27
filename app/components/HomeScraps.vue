@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useScrapsBoard } from '../composables/useScrapsBoard'
+import ScrapBoard from './ScrapBoard.vue'
+
 const props = withDefaults(
   defineProps<{
     chromeHeight?: number
@@ -8,7 +11,7 @@ const props = withDefaults(
   },
 )
 
-const { scraps, reactions, onReact } = useScrapsBoard()
+const { notes, stacks, reactions, onReact, wantReactions } = useScrapsBoard()
 </script>
 
 <template>
@@ -24,7 +27,7 @@ const { scraps, reactions, onReact } = useScrapsBoard()
     :style="{ minHeight: `calc(100svh - ${props.chromeHeight}px)` }"
   >
     <p
-      v-if="!scraps.length"
+      v-if="!notes.length"
       un-mx-auto
       un-max-w-xl
       un-m-0
@@ -37,11 +40,14 @@ const { scraps, reactions, onReact } = useScrapsBoard()
       v-else
       un-mx-auto
       un-w-full
-      un-max-w-xl
+      un-max-w-7xl
     >
-      <HomeScrapFold
-        :scraps="scraps"
+      <ScrapBoard
+        :notes="notes"
+        :stacks="stacks"
         :reactions="reactions"
+        :want-reactions="wantReactions"
+        :sticky-top="props.chromeHeight"
         @react="onReact"
       />
     </div>

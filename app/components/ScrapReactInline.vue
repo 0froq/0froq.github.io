@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { Scrap, ScrapReactionState } from '~/utils/scraps'
+import type { ScrapReactionState } from '~/utils/scraps'
 import { SCRAP_REACTION_EMOJIS, SCRAP_REACTION_ICONS, SCRAP_REACTION_LABELS } from '~/utils/scraps'
 
 const props = withDefaults(
   defineProps<{
-    scrap: Scrap
+    scrapId: string
     reactions?: ScrapReactionState
     /** Full palette (context menu). Off: only emojis that already have counts. */
     picker?: boolean
@@ -57,7 +57,7 @@ function label(emoji: string) {
     un-flex="~ wrap items-center data-[picker]:nowrap"
     un-gap-1
     role="group"
-    :aria-label="`React to ${scrap.id}`"
+    :aria-label="`React to ${scrapId}`"
     :data-picker="picker ? '' : undefined"
   >
     <button

@@ -32,7 +32,7 @@ Nuxt 4 + Nuxt Content, public markdown under `docs/essays`, `docs/manuscript`, a
 
 - Name: froQ.
 - First screen: quiet signature page, left-biased on wide screens — froQ SVG + short prose on the left, section routes only in the right whitespace. Fits one viewport when height allows (no Y scroll on the intro pane). Typography: EB Garamond (+ CJK fallbacks).
-- Below the intro: sticky-scroll scrapboard (碎碎念) sourced from `docs/scraps.toml`. Cards may link to recommended reading; emoji reactions go through Cloudflare (`api.froq.me`), not GitHub.
+- Below the intro: sticky-scroll scrapboard (碎碎念) sourced from `docs/scraps.md` (Markdown authoring; the flat TOML shape still parses). Cards may link to recommended reading; emoji reactions go through Cloudflare (`api.froq.me`), not GitHub.
 - Essays, Manuscript, and Cabinet are entered directly from the home rail. Each has its own index and article route; inner headers show the current section and optional article title.
 - Voice: precise, slightly wry, unwilling to over-explain.
 
