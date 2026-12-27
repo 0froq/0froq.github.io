@@ -2,13 +2,15 @@
 title: 261121
 created: 2026-11-21
 status: draft
-last_modified: 2026-11-21 09:29:04
+last_modified: 2026-12-16 01:06:02
 kind: manuscript
 ---
 
+
+
 ---
 
-
+#life #workflow #coding
 
 ## jig
 

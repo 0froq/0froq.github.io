@@ -1,36 +1,22 @@
 ---
-title: 251029 · 配环境和调整 Corpus
+title: 251029
 created: 2025-10-29
 status: form
-last_modified: 2026-11-07 23:45:40
+last_modified: 2026-12-23 18:22:59
 kind: manuscript
 ---
 
-如题。
+---
+
+#life #workflow
+
+可能需要休息？
+眼睛需要保护？
+就喜欢玩电脑，
+某种意义上是玩。
+
+系统做好了，得用。不然由工具主义了。
 
 ---
 
-#nvim #workflow
-
-## 今天做的
-
-- 配置 Neovim
-- 入 Perplexity (sort of)
-- 调整 Corpus
-
----
-
-### Neovim
-
-- MiniNvim 的一些插件
-- Neovim 快捷键
-- Corpus 向 Perplexity 的 intro
-- 尝试用 Perplexity 将 Corpus 同步到 Notion
-
----
-
-## 明天要做的
-
-- 下载 ERA5 数据（科研需要）
-- 争取完成 Perplexity 的工作流
-- Neovim 基本可用
+这是搞科研的话，我就要跑路了。
