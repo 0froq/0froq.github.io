@@ -151,7 +151,9 @@ onBeforeUnmount(() => {
               </p>
             </div>
             <TextStream v-else>
-              <ContentRenderer :value="page!" />
+              <ContentImageScope path="/">
+                <ContentRenderer :value="page!" />
+              </ContentImageScope>
             </TextStream>
           </article>
 

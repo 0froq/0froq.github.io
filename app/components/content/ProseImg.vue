@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { resolveContentImage } from '~/utils/contentImage'
+
 const props = defineProps<{
   src?: string
   alt?: string
@@ -8,13 +10,11 @@ const props = defineProps<{
 }>()
 
 const route = useRoute()
+const documentPath = useContentImagePath()
 
 const resolved = computed(() => {
   const src = props.src || ''
-  if (!src || /^(https?:)?\/\//i.test(src) || src.startsWith('data:') || src.startsWith('/'))
-    return src
-  const dir = route.path.replace(/\/$/, '').replace(/\/[^/]+$/, '')
-  return `/_files${dir}/${src}`
+  return resolveContentImage(src, documentPath?.() || route.path)
 })
 
 const caption = computed(() => props.title || '')

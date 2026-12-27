@@ -299,8 +299,9 @@ useEventListener(window, 'wheel', onWheel, { passive: true, capture: true })
                     :style="{ width: w }"
                   />
                 </template>
-                <div
+                <ContentImageScope
                   v-else-if="docOf(sheet.entry.path)"
+                  :path="sheet.entry.path"
                   data-md-content
                   class="nb-prose"
                   un-prose="~"
@@ -309,7 +310,7 @@ useEventListener(window, 'wheel', onWheel, { passive: true, capture: true })
                   un-text="ink"
                 >
                   <ContentRenderer :value="docOf(sheet.entry.path)!" />
-                </div>
+                </ContentImageScope>
                 <template v-else-if="sheet.d === 0">
                   <SkeletonText
                     v-for="w in ['92%', '86%', '94%', '62%', '88%', '74%']"

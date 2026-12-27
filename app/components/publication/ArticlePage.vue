@@ -11,6 +11,7 @@ const path = computed(() => {
   const parts = Array.isArray(slug) ? slug : [slug]
   return `/${props.section}/${parts.filter(Boolean).join('/')}`
 })
+provideContentImagePath(path)
 
 const { data: page } = await useAsyncData(
   () => `publication:${path.value}`,
