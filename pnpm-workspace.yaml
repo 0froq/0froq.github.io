@@ -1,6 +1,10 @@
 catalogMode: prefer
 cleanupUnusedCatalogs: true
 
+# Vite resolves @nuxtjs/mdc > pkg from the project root.
+publicHoistPattern:
+  - '@nuxtjs/mdc'
+
 minimumReleaseAgeExcludePrune: true
 shellEmulator: true
 
