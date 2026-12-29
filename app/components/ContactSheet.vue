@@ -89,6 +89,15 @@ const findme: ReachItem[] = [
   },
 ]
 
+/** Project updates and chat — kept out of the public-writing / avoid-DMs list. */
+const pool: ReachItem = {
+  id: 'pool',
+  kind: 'discord',
+  label: "froQ's pool",
+  handle: 'Discord',
+  href: 'https://pool.froq.me',
+}
+
 const liveFindme = computed(() => findme.filter(i => i.href && i.handle))
 const pendingFindme = computed(() => findme.filter(i => !i.href))
 
@@ -194,6 +203,17 @@ onBeforeUnmount(() => {
         <SkeletonText class="w-[90%]" />
         <SkeletonText class="w-[68%]" />
       </p>
+      <p
+        un-m-0
+        un-mt-4
+        un-font-serif
+        un-text="[1.02rem] muted"
+        un-italic
+        un-leading="[1.6]"
+        un-text-pretty
+      >
+        <SkeletonText class="w-[78%]" />
+      </p>
 
       <footer
         un-mt-8
@@ -253,7 +273,7 @@ onBeforeUnmount(() => {
           un-gap-y-3
         >
           <SkeletonBar
-            v-for="n in 5"
+            v-for="n in 6"
             :key="n"
             width="1.35em"
             height="1.35em"
@@ -466,6 +486,52 @@ onBeforeUnmount(() => {
         >. If not necessary, avoid DMs on these.
       </p>
       <p
+        un-m-0
+        un-mt-4
+        un-font-serif
+        un-text="[1.02rem] muted"
+        un-italic
+        un-leading="[1.6]"
+        un-text-pretty
+        data-enter
+        :style="{ '--i': 4 }"
+      >
+        Project updates and chat happen in
+        <a
+          class="reach-link reach-hit ink-host"
+          :href="pool.href"
+          rel="noreferrer"
+          target="_blank"
+          data-ink="underline"
+          un-inline
+          un-m-0
+          un-cursor-pointer
+          un-border-0
+          un-bg-transparent
+          un-p-0
+          un-font-inherit
+          un-italic
+          un-whitespace-nowrap
+          un-text-ink
+          un-decoration-none
+          un-transition-colors
+          un-duration-160
+          un-motion-reduce:transition-none
+          un-touch-manipulation
+          un-hover:text-colored-ink
+          :aria-label="`${pool.label} ${pool.handle}`"
+        >
+          <span aria-hidden="true">
+            <InkGlyph
+              :seed="`body-${pool.id}`"
+              :kind="pool.kind"
+              :label="pool.label"
+            />
+          </span>
+          <span translate="no">{{ pool.label }}</span> </a
+        >.
+      </p>
+      <p
         v-if="copied"
         un-mt-4
         un-mb-0
@@ -495,7 +561,7 @@ onBeforeUnmount(() => {
           un-text="[1rem] muted"
           un-leading-snug
           data-enter
-          :style="{ '--i': 4 }"
+          :style="{ '--i': 5 }"
         >
           <template
             v-for="item in contact"
@@ -620,7 +686,7 @@ onBeforeUnmount(() => {
           un-gap-x-4
           un-gap-y-3
           data-enter
-          :style="{ '--i': 5 }"
+          :style="{ '--i': 6 }"
         >
           <a
             v-for="item in liveFindme"
@@ -641,6 +707,25 @@ onBeforeUnmount(() => {
               :seed="`margin-${item.id}`"
               :kind="item.kind"
               :label="item.label"
+            />
+          </a>
+          <a
+            class="reach-fill reach-hit ink-host"
+            :href="pool.href"
+            rel="noreferrer"
+            target="_blank"
+            data-ink="underline"
+            un-inline-flex
+            un-h="[1.35em]"
+            un-w="[1.35em]"
+            un-text-colored-ink
+            un-decoration-none
+            :aria-label="`${pool.label} ${pool.handle}`"
+          >
+            <InkGlyph
+              :seed="`margin-${pool.id}`"
+              :kind="pool.kind"
+              :label="pool.label"
             />
           </a>
           <span

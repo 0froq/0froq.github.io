@@ -258,7 +258,7 @@ describe('docs/scraps.md', () => {
     })
     expect(byId.get('stack')).toEqual({
       id: 'stack',
-      text: 'languages, frameworks, workflows, software and hardware, etc. See the [stack](/stack).',
+      text: 'languages, frameworks, workflows, interests, etc. See the [stack](/stack).',
       pinned: true,
       to: [],
     })
