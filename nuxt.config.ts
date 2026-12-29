@@ -1,4 +1,5 @@
-import { readdirSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
@@ -76,6 +77,23 @@ export default defineNuxtConfig({
     'content:file:afterParse': ({ file, content }) => {
       if (typeof file.body === 'string')
         (content as { words?: number }).words = countCardWords(file.body)
+    },
+    // cf 1.4.0 runs `nuxt build` for this app. Nuxt writes dist/, then
+    // cf-wrangler packages that directory into .cloudflare/output/v1/.
+    'close': () => {
+      const command = process.argv.join(' ')
+      if (!/\b(?:build|generate)\b/.test(command)) return
+      if (!existsSync('dist'))
+        throw new Error('Static output directory dist/ is missing after the Nuxt build.')
+
+      const result = spawnSync(join('node_modules', '.bin', 'cf-wrangler'), ['build'], {
+        stdio: 'inherit',
+        env: process.env,
+      })
+
+      if (result.error) throw result.error
+      if (result.status !== 0)
+        throw new Error(`cf-wrangler build failed with exit code ${result.status ?? 'unknown'}.`)
     },
   },
 
