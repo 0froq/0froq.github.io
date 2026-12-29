@@ -87,7 +87,7 @@ const route = useRoute()
       un-grid-cols-1
       un-items-start
       un-gap-y-10
-      un-lg="grid-cols-[minmax(0,24rem)_minmax(0,34rem)] gap-x-20 gap-y-0"
+      un-lg="mx-auto w-full max-w-[63rem] grid-cols-[minmax(0,24rem)_minmax(0,34rem)] gap-x-20 gap-y-0"
     >
       <section
         v-if="skeleton || latest"

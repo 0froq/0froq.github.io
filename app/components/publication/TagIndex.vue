@@ -193,10 +193,15 @@ const groups = computed(() => {
   display: none;
 }
 
+.tg-head,
+.ta {
+  max-width: 62rem;
+  margin-inline: auto;
+}
+
 .ta {
   columns: 4 11rem;
   column-gap: 2.5rem;
-  max-width: 62rem;
 }
 
 .tag-fade {

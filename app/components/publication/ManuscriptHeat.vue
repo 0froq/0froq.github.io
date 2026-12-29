@@ -333,6 +333,7 @@ watch(
     un-min-h-0
     un-w-full
     un-min-w-0
+    un-md:mx-auto
     un-md:w-max
     un-md:max-w-full
   >
@@ -508,6 +509,7 @@ watch(
     un-min-h-0
     un-w-full
     un-min-w-0
+    un-md:mx-auto
     un-md:w-max
     un-md:max-w-full
   >

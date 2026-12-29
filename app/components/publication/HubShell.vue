@@ -7,12 +7,15 @@ const props = withDefaults(
     skeleton?: boolean
     /** Fill the hub width without the peek rail. */
     wide?: boolean
+    /** Side peek column. Cabinet opens slips directly, so it leaves this off. */
+    rail?: boolean
   }>(),
   {
     axis: 'list',
     notebook: false,
     skeleton: false,
     wide: false,
+    rail: true,
   },
 )
 
@@ -55,6 +58,7 @@ const manuscriptReading = computed(() => manuscriptDeck?.readingEntry.value ?? n
       un-w-full
       un-flex-col
       un-lg:flex-row
+      un-lg:justify-center
       un-lg:gap-4
     >
       <div
@@ -98,7 +102,7 @@ const manuscriptReading = computed(() => manuscriptDeck?.readingEntry.value ?? n
         />
       </template>
       <PublicationHubPeekRail
-        v-else-if="!wide"
+        v-else-if="!wide && rail"
         :axis="axis"
       />
     </div>

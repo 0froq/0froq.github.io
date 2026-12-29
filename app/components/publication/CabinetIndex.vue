@@ -28,6 +28,7 @@ function cabinetTouched(item: LayerEntry) {
   <PublicationHubShell
     class="cabinet-index"
     title="Cabinet"
+    :rail="false"
   >
     <p
       v-if="!skeleton && !items.length"
@@ -175,7 +176,9 @@ function cabinetTouched(item: LayerEntry) {
 /* The cabinet links open straight away (no peek rail), so the list takes the full
    hub width the masonry needs instead of the default list reading measure. */
 .cabinet-index :deep(.hub-shell__axis) {
+  width: 100%;
   max-width: 62rem;
+  margin-inline: auto;
 }
 
 /* EntryLink brings row paddings for the arrow gutter; a slip is its own sheet. */
