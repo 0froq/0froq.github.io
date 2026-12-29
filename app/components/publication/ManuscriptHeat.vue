@@ -331,11 +331,10 @@ watch(
     un-relative
     un-h-full
     un-min-h-0
-    un-w-full
+    un-mx-auto
+    un-w-max
+    un-max-w-full
     un-min-w-0
-    un-md:mx-auto
-    un-md:w-max
-    un-md:max-w-full
   >
     <div
       class="manuscript-wheel__years"
@@ -507,11 +506,10 @@ watch(
     un-relative
     un-h-full
     un-min-h-0
-    un-w-full
+    un-mx-auto
+    un-w-max
+    un-max-w-full
     un-min-w-0
-    un-md:mx-auto
-    un-md:w-max
-    un-md:max-w-full
   >
     <div
       class="manuscript-wheel__years"
