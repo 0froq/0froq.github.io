@@ -22,7 +22,7 @@ import homeSource from '~~/docs/index.md?raw'
 /** The home page has no title to draw, so its card carries the opening prose. Imported at
  * build time rather than passed as a prop: a prop of this size ends up percent-encoded in
  * the `og:image` URL. */
-const HOME_INTRO = introParagraphs(homeSource, 460, 'Core member')
+const HOME_INTRO = introParagraphs(homeSource, 460, 'Core team')
 
 const props = withDefaults(
   defineProps<{

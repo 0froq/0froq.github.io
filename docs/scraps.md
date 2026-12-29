@@ -13,7 +13,7 @@ Feel free to [contact](/contact) me out of nowhere.
 
 ## stack {#stack pinned}
 
-languages, frameworks, workflows, software and hardware, etc. See the [stack](/stack).
+languages, frameworks, workflows, interests, etc. See the [stack](/stack).
 
 ## 2024-08-04 {#hyalina pinned}
 

@@ -141,6 +141,7 @@ export type InkGlyphKind =
   | 'instagram'
   | 'xiaohongshu'
   | 'bluesky'
+  | 'discord'
   | 'clock'
   | 'ring'
   | 'hash'
@@ -332,6 +333,31 @@ export function inkGlyphPath(seed: string, kind: InkGlyphKind): string {
       stroke([pt(15.2, 5.2), pt(15.6, 12.2), pt(14.6, 18.8)]),
       stroke([pt(5.6, 9.4), pt(12, 9.8), pt(18.4, 9.2)]),
       stroke([pt(5.2, 14.6), pt(12.4, 15), pt(18.8, 14.2)]),
+    ].join(' ')
+  }
+
+  if (resolved === 'discord') {
+    // Controller-face body with two eye ticks, same stroke weight as the other marks.
+    return [
+      stroke([
+        pt(6.2, 7.6),
+        pt(8.8, 5.4),
+        pt(12, 5.2),
+        pt(15.2, 5.4),
+        pt(17.8, 7.6),
+        pt(19.4, 11.2),
+        pt(18.8, 15.2),
+        pt(16.6, 17.8),
+        pt(14.4, 16.4),
+        pt(12, 17),
+        pt(9.6, 16.4),
+        pt(7.4, 17.8),
+        pt(5.2, 15.2),
+        pt(4.6, 11.2),
+        pt(6.2, 7.6),
+      ]),
+      stroke([pt(8.6, 11.2), pt(9.8, 11.2)]),
+      stroke([pt(14.2, 11.2), pt(15.4, 11.2)]),
     ].join(' ')
   }
 

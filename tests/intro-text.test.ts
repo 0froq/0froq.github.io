@@ -27,8 +27,8 @@ describe('introParagraphs', () => {
 
   it('leaves no stray spaces where a `.font-mono` link loses its attribute suffix', () => {
     const body =
-      'Core member of [void](https://github.com/voidzero-dev/void){.font-mono}, [:icon-link{to="https://github.com/x18n-dev/x18n" icon="x18n"}[x18n]]{.font-mono}.'
-    expect(introParagraphs(body)).toEqual(['Core member of void, x18n.'])
+      'Core team of [void](https://github.com/voidzero-dev/void){.font-mono}, maintaining [:icon-link{to="https://github.com/x18n-dev/x18n" icon="x18n"}[x18n]]{.font-mono} and [ghfs](https://github.com/antfu/ghfs){.font-mono}.'
+    expect(introParagraphs(body)).toEqual(['Core team of void, maintaining x18n and ghfs.'])
   })
 
   it('keeps Han and CJK punctuation intact', () => {

@@ -15,7 +15,7 @@ Most of the time I have a thing for aesthetics, and how things feel to use.
 My dream job is to work on the intersection of design and development.
 If possible, I want to be a full-time open source contributor.
 
-Core member of [void](https://github.com/voidzero-dev/void){.font-mono}, [:icon-link{to="https://github.com/x18n-dev/x18n" icon="x18n"}[x18n]]{.font-mono}.
+Core team of [void](https://github.com/voidzero-dev/void){.font-mono}, maintaining [:icon-link{to="https://github.com/x18n-dev/x18n" icon="x18n"}[x18n]]{.font-mono} and [ghfs](https://github.com/antfu/ghfs){.font-mono}.
 
 Here is :icon-link{to="/cv" doodle="file-text" draw boil}[my CV] (Currently out of date because I made some big progress recently).
 
